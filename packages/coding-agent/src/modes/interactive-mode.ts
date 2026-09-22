@@ -378,6 +378,7 @@ import {
 	cfgTuiTight,
 	cfgTuiTitlePrefix,
 	cfgTuiTmuxWindowName,
+	cfgTuiTmuxWindowNameColor,
 	cfgTuiTitleSpinner,
 	cfgMotionResolved,
 	cfgTuiTitleState,
@@ -513,6 +514,7 @@ import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { composerBorderColor } from "./interactive/border-color";
 import { sharedStartupCache } from "./interactive/startup-cache";
 import { statusLineHost } from "./status-line-host";
+import { sessionAccentHex } from "../ui/status/accent";
 import { statusModel } from "../ui/status/facts";
 
 /** Settings with live UI side effects; one coalesced listener applies them so a bulk reload rebuilds once. */
@@ -2490,7 +2492,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		});
 		this.#tmuxWindow.setEnabled(cfgTuiTmuxWindowName.get(this.settings));
 		setSessionTerminalTitle(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
-		this.#tmuxWindow.sync(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
+		this.#syncTmuxWindow();
 		this.#applyVimModeSetting();
 		this.#syncVimStatus();
 		void this.#syncSessionPinned();
@@ -2508,7 +2510,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.sessionManager.onPersistenceNotice(notice => this.showWarning(formatPersistenceNotice(notice))),
 			this.sessionManager.onSessionNameChanged(() => {
 				setSessionTerminalTitle(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
-				this.#tmuxWindow.sync(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
 				this.#handleSessionAccentInputsChanged();
 			}),
 			// Fork and branch adopt a new session file without retitling.
@@ -2647,6 +2648,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.statusLine.refresh();
 				this.updateEditorBorderColor();
 				this.#warnThemeLoadError();
+				this.#syncTmuxWindow();
 				// A committed theme swap replays history (not previews, not multiplexer panes).
 				const replay = !change.ephemeral && !insideMultiplexer(Bun.env);
 				// The header carries theme colors as text; a retired header block is only rebuilt with the replay.
@@ -2880,7 +2882,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 		setSessionTerminalTitle(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
 		// The tmux window name falls back to the cwd basename for unnamed sessions.
-		this.#tmuxWindow.sync(this.sessionManager.getSessionName(), this.sessionManager.getCwd());
+		this.#syncTmuxWindow();
 		this.statusLine.invalidateVcs();
 		return true;
 	}
@@ -3945,9 +3947,33 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.shell.transcript.redraw(blocks, block => redraw(block, this.#presenter.transcriptEntry(block)));
 	}
 
+	/**
+	 * Accent hex for this window's tmux status entry, or `undefined` when the
+	 * feature is off. Mirrors the status line: the session's hash-derived accent
+	 * when `statusLine.sessionAccent` is on and the session is named, the theme
+	 * accent otherwise.
+	 */
+	#tmuxWindowAccentHex(): string | undefined {
+		if (!cfgTuiTmuxWindowNameColor.get(this.settings)) return undefined;
+		const accentEnabled = cfgStatusLineSessionAccent.get(this.settings);
+		const sessionName = accentEnabled ? this.sessionManager.getSessionName() : undefined;
+		const theme = currentTheme();
+		return sessionAccentHex(theme, sessionName) ?? theme.hex("accent");
+	}
+
+	/** Single point for tmux window name and accent updates. */
+	#syncTmuxWindow(): void {
+		this.#tmuxWindow.sync(
+			this.sessionManager.getSessionName(),
+			this.sessionManager.getCwd(),
+			this.#tmuxWindowAccentHex(),
+		);
+	}
+
 	#handleSessionAccentInputsChanged(): void {
 		this.statusLine.refresh();
 		this.updateEditorBorderColor();
+		this.#syncTmuxWindow();
 	}
 
 	updateEditorBorderColor(): void {
