@@ -32,6 +32,8 @@ import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { contextDisplay, createInteractiveModeContext, renderTranscript } from "../../helpers/interactive-mode-context";
+import { cfgDisplayShowTokenUsage } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { formatNumber } from "@oh-my-pi/pi-utils";
 
 const restoreTheme = currentTheme();
 
@@ -144,6 +146,57 @@ function countOccurrences(haystack: string, needle: string): number {
 	return haystack.split(needle).length - 1;
 }
 
+describe("UiHelpers superseded answers", () => {
+	it("collapses the draft on replay while keeping both answers' usage visible", () => {
+		const draft: AssistantMessage = {
+			...assistantToolCall("unused", "read", {}),
+			content: [
+				{ type: "thinking", thinking: "checking the facts" },
+				{ type: "text", text: "draft answer" },
+			],
+			stopReason: "stop",
+			usage: { ...emptyUsage, input: 4242, output: 7, totalTokens: 4249 },
+		};
+		const replacement: AssistantMessage = {
+			...draft,
+			content: [{ type: "text", text: "corrected standalone answer" }],
+			supersedesEntryId: "draft",
+			usage: { ...emptyUsage, input: 2121, output: 11, totalTokens: 2132 },
+		};
+		const transcript = transcriptWith([draft, replacement]);
+		const { ctx, text } = makeRenderCtx(transcript);
+		cfgDisplayShowTokenUsage.set(ctx.settings, true);
+		ctx.renderSessionContext(transcript);
+		expect(text()).toContain("draft answer");
+		ctx.shell.transcript.retain(new Set());
+		transcript.supersededAt = [true, false];
+		ctx.renderSessionContext(transcript);
+		const collapsed = text();
+		expect(collapsed).toContain("Earlier answer superseded after advisor review");
+		expect(collapsed).not.toContain("draft answer");
+		expect(collapsed).toContain("corrected standalone answer");
+		expect(collapsed).toContain(formatNumber(draft.usage.input));
+		expect(collapsed).toContain(formatNumber(replacement.usage.input));
+
+		contextDisplay(ctx).toolOutputExpanded.set(true);
+		expect(text()).toContain("draft answer");
+		contextDisplay(ctx).toolOutputExpanded.set(false);
+		expect(text()).not.toContain("draft answer");
+	});
+
+	it("leaves an unmarked answer expanded", () => {
+		const draft: AssistantMessage = {
+			...assistantToolCall("unused", "read", {}),
+			content: [{ type: "text", text: "earlier answer" }],
+			stopReason: "stop",
+		};
+		const transcript = { ...transcriptWith([draft]), supersededAt: [false] };
+		const { ctx, text } = makeRenderCtx(transcript);
+		ctx.renderSessionContext(transcript);
+		expect(text()).not.toContain("Earlier answer superseded after advisor review");
+		expect(text()).toContain("earlier answer");
+	});
+});
 describe("UiHelpers.renderInitialMessages — transcript source", () => {
 	it("shows only the brief intent on a settled shell card restored from raw arguments", async () => {
 		const args = { command: "ls -la", i: "Listing files: Which files have changed?" };

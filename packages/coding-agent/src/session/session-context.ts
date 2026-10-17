@@ -1,5 +1,9 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { customMessageEntryMessage, isUserRequestEntry } from "./transcript/transcript-entry";
+import {
+	customMessageEntryMessage,
+	isUserRequestEntry,
+	supersededAnswerEntryIds,
+} from "./transcript/transcript-entry";
 import {
 	canReplayRemoteCompaction,
 	getAnthropicCompactionPayload,
@@ -140,6 +144,8 @@ export interface SessionContext {
 	 * next live turn's prompt-cache miss is explained. Only set in transcript mode.
 	 */
 	nextCacheMissExplained?: boolean;
+	/** Display-only superseded-answer flags parallel to messages in transcript mode. */
+	supersededAt?: boolean[];
 }
 
 /** Lists session model strings to try when restoring, in fallback order. */
@@ -424,6 +430,8 @@ export function buildSessionContext(
 	// 3. Emit messages after compaction
 	const messages: AgentMessage[] = [];
 	const cacheMissExplainedAt: boolean[] = [];
+	const supersededAt: boolean[] = [];
+	const supersededIds = options?.transcript ? supersededAnswerEntryIds(path.filter(isTranscriptEntry)) : undefined;
 	let pendingReset = false;
 	let currentMode = "none";
 	let lastAssistantModel: string | undefined;
@@ -452,10 +460,11 @@ export function buildSessionContext(
 		return cacheMissExplained;
 	};
 
-	const pushMessage = (msg: AgentMessage) => {
+	const pushMessage = (msg: AgentMessage, entryId?: string) => {
 		messages.push(msg);
 		if (!options?.transcript) return;
 		cacheMissExplainedAt.push(trackMessageCacheState(msg));
+		supersededAt.push(entryId !== undefined && supersededIds?.has(entryId) === true);
 	};
 
 	// A rewind persists its report twice: as the branch_summary closing the
@@ -494,7 +503,7 @@ export function buildSessionContext(
 			) {
 				return;
 			}
-			pushMessage(entry.message);
+			pushMessage(entry.message, entry.id);
 		} else if (entry.type === "custom_message") {
 			if (
 				!options?.transcript &&
@@ -505,7 +514,7 @@ export function buildSessionContext(
 				return;
 			}
 			const message = customMessageEntryMessage(entry);
-			if (message) pushMessage(message);
+			if (message) pushMessage(message, entry.id);
 		} else if (entry.type === "branch_summary" && entry.summary && !rewindSummaryIds.has(entry.id)) {
 			pushMessage(createBranchSummaryMessage(entry.summary, entry.fromId, entry.timestamp));
 		}
@@ -878,6 +887,7 @@ export function buildSessionContext(
 		messages,
 		cacheMissExplainedAt: options?.transcript ? cacheMissExplainedAt : undefined,
 		nextCacheMissExplained: options?.transcript ? pendingReset : undefined,
+		supersededAt: options?.transcript ? supersededAt : undefined,
 		thinkingLevel,
 		configuredThinkingLevel,
 		serviceTier,

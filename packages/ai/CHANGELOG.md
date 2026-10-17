@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
+
 ### Fixed
 
 - Text that quotes `<think>` or `</think>` in inline code or a code block no longer splits at the quote: a reply no longer turns into a thinking block after an earlier unmatched backtick, and leaked reasoning no longer ends early and spills into the reply.

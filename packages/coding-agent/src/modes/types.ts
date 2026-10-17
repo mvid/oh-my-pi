@@ -296,6 +296,8 @@ export interface PresentAssistantOptions {
 	readonly before?: TranscriptBlock;
 	/** Tone of the reply's prose (`/live`'s spoken reply: accent). */
 	readonly tone?: TspTone;
+	/** Collapse a draft after a persisted advisor replacement. */
+	readonly superseded?: boolean;
 }
 
 /** A tool call about to get its transcript block. */
