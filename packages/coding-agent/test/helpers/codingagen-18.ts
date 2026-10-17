@@ -130,7 +130,7 @@ export interface RenderedViewer {
 export function renderExportViewer(
 	entries: unknown[],
 	leafId: string,
-	{ subSessions, immediateTimers = false }: { subSessions?: unknown; immediateTimers?: boolean } = {},
+	{ subSessions, immediateTimers = false, search = "" }: { subSessions?: unknown; immediateTimers?: boolean; search?: string } = {},
 ): RenderedViewer {
 	const { document, window } = parseHTML(templateHtml.replace("</body>", `${shellHtml}</body>`));
 	const header = {
@@ -144,7 +144,7 @@ export function renderExportViewer(
 		JSON.stringify({ header, entries, leafId, subSessions }),
 	).toBase64();
 	Object.defineProperty(window, "location", {
-		value: new URL("https://example.test/export.html"),
+		value: new URL(`https://example.test/export.html${search}`),
 		configurable: true,
 	});
 	Object.defineProperty(window, "matchMedia", {

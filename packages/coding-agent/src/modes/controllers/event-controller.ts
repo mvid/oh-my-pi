@@ -2240,6 +2240,9 @@ export class EventController {
 			}
 			this.ctx.statusLine.refresh();
 		}
+		if (event.message.role === "assistant" && event.message.supersedesEntryId) {
+			this.ctx.rebuildChatFromMessages();
+		}
 	}
 
 	async #handleToolExecutionStart(event: Extract<AgentSessionEvent, { type: "tool_execution_start" }>): Promise<void> {
