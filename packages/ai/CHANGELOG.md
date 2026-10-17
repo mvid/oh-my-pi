@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ## [19.6.1] - 2026-12-14
+### Added
+
+- Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
 
 ### Fixed
 

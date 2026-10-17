@@ -79,6 +79,32 @@ function opensTurn(entry: TranscriptEntryLike): boolean {
 	return entry.type === "message" ? entry.message.role !== "toolResult" : isCustomMessageContent(entry.content);
 }
 
+/** Resolve display-only answer replacements within one ordered root-to-leaf path. */
+export function supersededAnswerEntryIds(path: readonly TranscriptEntryLike[]): Set<string> {
+	let run = 0;
+	const answers = new Map<string, number>();
+	const out = new Set<string>();
+	for (const entry of path) {
+		if (isUserRequestEntry(entry)) {
+			run++;
+			continue;
+		}
+		if (entry.type !== "message" || entry.message.role !== "assistant") continue;
+		const message = entry.message;
+		if (
+			message.stopReason !== "stop" ||
+			message.content.some(block => block.type === "toolCall") ||
+			!message.content.some(block => block.type === "text" && block.text.trim().length > 0)
+		) {
+			continue;
+		}
+		const target = message.supersedesEntryId;
+		if (typeof target === "string" && target !== entry.id && answers.get(target) === run) out.add(target);
+		answers.set(entry.id, run);
+	}
+	return out;
+}
+
 /**
  * The tail of a long branch for replay: at most {@link RECENT_ENTRIES} entries, from the first
  * that opens a turn, so calls and their results stay together. Only when the whole window is

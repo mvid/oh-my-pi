@@ -12,13 +12,13 @@ import { legacyTextToRichText } from "@oh-my-pi/pi-coding-agent/atoms/legacy";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionActions, ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
 import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import type { ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { cfgDisplayShowTokenUsage, type ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
 import type { SessionContext, StrippedToolCallsMarker } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { formatNumber, TempDir } from "@oh-my-pi/pi-utils";
 import { ZERO_USAGE } from "../../helpers/agent-session-9";
 import { contextDisplay, createInteractiveModeContext, renderTranscript } from "../../helpers/interactive-mode-context";
 
@@ -131,6 +131,50 @@ async function rendered(messages: AgentMessage[], options?: RenderOptions) {
 	await harness.helpers.renderInitialMessages();
 	return harness;
 }
+
+describe("UiHelpers superseded answers", () => {
+	it("collapses the draft on replay while keeping both answers' usage visible", () => {
+		const draft = assistant(
+			[
+				{ type: "thinking", thinking: "checking the facts" },
+				{ type: "text", text: "draft answer" },
+			],
+			{ usage: { ...ZERO_USAGE, input: 4242, output: 7, totalTokens: 4249 } },
+		);
+		const replacement = assistant([{ type: "text", text: "corrected standalone answer" }], {
+			supersedesEntryId: "draft",
+			usage: { ...ZERO_USAGE, input: 2121, output: 11, totalTokens: 2132 },
+		});
+		const transcript = transcriptWith([draft, replacement]);
+		const { ctx, text } = makeRenderCtx(transcript);
+		cfgDisplayShowTokenUsage.set(ctx.settings, true);
+		ctx.renderSessionContext(transcript);
+		expect(text()).toContain("draft answer");
+		ctx.shell.transcript.retain(new Set());
+		transcript.supersededAt = [true, false];
+		ctx.renderSessionContext(transcript);
+		const collapsed = text();
+		expect(collapsed).toContain("Earlier answer superseded after advisor review");
+		expect(collapsed).not.toContain("draft answer");
+		expect(collapsed).toContain("corrected standalone answer");
+		expect(collapsed).toContain(formatNumber(draft.usage.input));
+		expect(collapsed).toContain(formatNumber(replacement.usage.input));
+
+		contextDisplay(ctx).toolOutputExpanded.set(true);
+		expect(text()).toContain("draft answer");
+		contextDisplay(ctx).toolOutputExpanded.set(false);
+		expect(text()).not.toContain("draft answer");
+	});
+
+	it("leaves an unmarked answer expanded", () => {
+		const draft = assistant([{ type: "text", text: "earlier answer" }]);
+		const transcript = { ...transcriptWith([draft]), supersededAt: [false] };
+		const { ctx, text } = makeRenderCtx(transcript);
+		ctx.renderSessionContext(transcript);
+		expect(text()).not.toContain("Earlier answer superseded after advisor review");
+		expect(text()).toContain("earlier answer");
+	});
+});
 
 describe("UiHelpers.renderInitialMessages", () => {
 	it("renders the collapsed live display transcript, never the LLM context, without clearing scrollback", async () => {

@@ -3134,7 +3134,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				await this.#recovery.maybeRestoreRetryFallbackPrimary(signal);
 			}
 			if (context?.willContinue) this.#steerAnthropicWrapUp();
-			await this.#advisors.onPrimaryTurnEnd(messages, context?.willContinue, signal);
+			await this.#advisors.onPrimaryTurnEnd(messages, context, signal);
 			await this.#maintenance.maintainContextMidRun(messages, signal, context);
 		});
 		this.yieldQueue = new YieldQueue({
@@ -3596,6 +3596,9 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				this.#recovery.noteRetryFallbackCooldown(selector, retryAfterMs, errorMessage),
 			createCodexCompactionContext: createMaintenanceCodexCompactionContext,
 			sessionId: () => this.sessionId,
+			promptGeneration: () => this.#promptGeneration,
+			persistedAssistantEntryId: message => this.#persistedAssistantEntryId(message),
+			waitForSessionMessagePersistence: message => this.#waitForSessionMessagePersistence(message),
 			restrictOAuthAccounts: providerSessionId => this.#accountPoolScope?.restrict(providerSessionId),
 			agentKind: () => this.#agentKind,
 			getJudge: (purpose, settingsOverride) => this.#extensionRunner?.getJudge(purpose, settingsOverride),
@@ -5484,6 +5487,20 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return false;
 	}
 
+	/** Active-branch entry holding `message`; the loop's turn-end copy is not the persisted object. */
+	#persistedAssistantEntryId(message: AssistantMessage): string | undefined {
+		const stamped = (message as PersistedAssistantMessage)[kPersistedSessionEntryId];
+		if (stamped !== undefined) return stamped;
+		const key = sessionMessagePersistenceKey(message);
+		const branch = this.sessionManager.getBranchView();
+		for (let index = branch.length - 1; index >= 0; index--) {
+			const entry = branch[index];
+			if (entry.type !== "message" || sessionMessagePersistenceKey(entry.message) !== key) continue;
+			if (sameMessageContent(entry.message, message)) return entry.id;
+		}
+		return undefined;
+	}
+
 	#appendSessionMessage(
 		message:
 			| Message
@@ -6017,8 +6034,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		// Snapshot before any await: a loop end routed after a newer loop started is folded into the run.
 		const loopEpoch = this.#runEpoch;
 		let interruptedThinkingMessage: CustomMessage<InterruptedThinkingDetails> | undefined;
+		// Only the advisor controller authors this display relation.
+		if (event.type === "message_end" && event.message.role === "assistant") delete event.message.supersedesEntryId;
 		try {
 			interruptedThinkingMessage = this.#trackAgentEvent(event, eventPromptGeneration);
+			if (event.type === "message_end" && event.message.role === "assistant") {
+				this.#advisors.claimSupersession(event.message, eventPromptGeneration);
+			}
 		} catch (error) {
 			// A message_end is the transcript: a bookkeeping bug must not cost it its save and delivery.
 			if (event.type !== "message_end") throw error;
@@ -6031,6 +6053,20 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				? this.#queueMessageEndPersistence(event.message, eventPromptGeneration)
 				: undefined;
 
+		// A collapse must never point at a replacement that did not reach disk.
+		if (
+			event.type === "message_end" &&
+			event.message.role === "assistant" &&
+			event.message.supersedesEntryId !== undefined
+		) {
+			try {
+				await messageEndPersistence;
+				await this.sessionManager.flush();
+			} catch (error) {
+				delete event.message.supersedesEntryId;
+				logger.warn("Advisor replacement answer not durable; keeping the draft visible", { error: String(error) });
+			}
+		}
 		if (event.type !== "agent_end") {
 			try {
 				await this.#emitSessionEvent(event);
@@ -7288,6 +7324,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			return;
 		}
 		const end = this.#loopEnd;
+		this.#advisors.settleFinalSyncRun();
 		this.#closeRun();
 		void this.#emitSessionEvent(end.event).catch(error =>
 			logger.warn("agent_end session event emission failed", { error: String(error) }),
@@ -8925,6 +8962,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	getLastAssistantMessage(): AssistantMessage | undefined {
 		return this.#prunedTerminalFailure ?? this.#findLastAssistantMessage();
 	}
+
+	/** Draft answer kept when this run's advisor final-sync replacement did not succeed. */
+	getAdvisorFinalSyncFallbackAnswer(): AssistantMessage | undefined {
+		return this.#advisors.finalSyncFallbackAnswer();
+	}
 	/** Current effective system prompt blocks (includes any per-turn extension modifications) */
 	get systemPrompt(): string[] {
 		return this.agent.state.systemPrompt;
@@ -10553,6 +10595,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	#noteUserTurn(): void {
 		this.#advisors.autoResumeSuppressed = false;
+		this.#advisors.cancelFinalSync("input");
 		this.#planModeReminderCount = 0;
 		this.#planModeReminderAwaitingProgress = false;
 		// A user turn owns the next decision; drop a queued forced choice from
@@ -12365,6 +12408,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		// branch) until the next deliberate steer/follow-up/prompt, matching the
 		// sendCustomMessage aside path (queueAside), which never touches this flag.
 		if (mode !== "aside") this.#advisors.autoResumeSuppressed = false;
+		if (attribution === "user") this.#advisors.cancelFinalSync("input");
 		// The pre-dispatch re-check in prompt() arrives with normalization already done.
 		const imagesWithKeptVideos = preprocessed ? images : await this.#ensureKeptVideoFiles(images);
 		const attachmentSourceNotices = this.#createAttachmentSourceNotices(
@@ -14527,6 +14571,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				this.#turnSettledSinceUserInterrupt = false;
 			}
 		}
+		this.#advisors.cancelFinalSync("abort");
 		// Pull the agent work an editor-restoring interrupt withdrew (clearQueue({ forInterrupt:
 		// true })), and on a user interrupt advisor concerns, out of the steer/follow-up queues
 		// before any await so the post-abort stranded-message drain can't auto-resume the run on

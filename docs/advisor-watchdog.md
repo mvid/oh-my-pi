@@ -242,6 +242,21 @@ advisors:
      syncBacklog: strict
 ```
 
+### Final sync with `advisor.finalSync`
+
+`advisor.finalSync: true` keeps the usual cadence for tool-round reviews. It adds one review of the main agent's final text answer per user request.
+
+1. Each advisor sends its held updates and the final answer for review.
+2. The primary waits for all advisors under one 30-second deadline. An advisor that fails, pauses, or shuts down releases only its own wait.
+3. The primary merges the notes. Notes at or above `advisor.continueSeverity` can request one replacement answer, subject to the usual stop, cooldown, plan-mode, and client checks.
+4. The first successful text-only replacement records the earlier answer's session entry ID as `supersedesEntryId`. The transcript collapses the earlier answer after the replacement reaches disk.
+
+The earlier answer stays in model context, resumed sessions, compaction inputs, raw transcripts, and usage totals. The interactive transcript and HTML export collapse it under "Earlier answer superseded after advisor review". Append-only clients still show both answers.
+
+Advisors do not review the replacement. Later findings for that request appear as notes. User input, an abort, or a session transition cancels the wait or replacement. Subagents skip final sync.
+
+### Advisor failure recovery
+
 Advisor failures do not permanently stall the primary. The host first attempts its credential/fallback recovery. Retriable failures are attempted up to three times before that backlog is dropped; three dropped-backlog cycles halt the runtime until an explicit reset, and a permanent request rejection can halt it after one cycle.
 
 A quota/usage-limit failure that cannot recover through credential rotation, model fallback, or a bounded cooldown wait pauses the advisor and retains the failed batch. If a credential for the advisor's current provider and model becomes available, the advisor retries the batch without clearing its transcript. That can happen when a usable credential is added, an existing block is cleared, or a block with known provider timing expires. Unrelated credential changes and guessed backoff deadlines do not restart a paused advisor.

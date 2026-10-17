@@ -1805,6 +1805,8 @@ export interface AssistantMessage {
 	 * Stamped by the session at message_end, only when it reached the session's notice threshold.
 	 */
 	longestSilenceMs?: number;
+	/** Display-only: persisted entry ID of an earlier terminal answer this one replaces. Never removes context or usage. */
+	supersedesEntryId?: string;
 }
 
 export interface ToolResultMessage<TDetails = unknown> {
