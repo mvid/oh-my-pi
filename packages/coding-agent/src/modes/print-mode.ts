@@ -6,7 +6,7 @@
  * - `omp --mode json "prompt"` - JSON event stream
  */
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
 import { presentNarrationAsAnswer } from "@oh-my-pi/pi-ai/utils/narration";
 import { $flag, isRecord, logger, postmortem, sanitizeText, stringifyJsonLine } from "@oh-my-pi/pi-utils";
 import { getSkillSlashCommandName } from "../extensibility/skills";
@@ -795,6 +795,17 @@ async function runPrintModeCore(
 		}
 	}
 
+	// Narration the provider returned as thinking is part of the reply.
+	const writeAnswer = (message: AssistantMessage): void => {
+		for (const content of presentNarrationAsAnswer(message).content) {
+			if (content.type === "text") {
+				stdout.writeLine(`${sanitizeText(content.text)}\n`);
+			} else if (printThoughts && content.type === "thinking" && content.thinking.trim().length > 0) {
+				stdout.writeLine(`${sanitizeText(content.thinking)}\n`);
+			}
+		}
+	};
+
 	// In text mode, output the final response. A terminal failure prints only
 	// the error line below; JSON mode already emitted the assistant message and
 	// stop reason through the event subscription.
@@ -808,20 +819,18 @@ async function runPrintModeCore(
 				process.stderr.write(`${sanitizeText(assistantMsg.errorMessage)}\n`);
 			}
 
-			// Output text content; narration the provider returned as thinking is part of the reply.
 			// An --output-schema run prints only its result.
-			if (!schemaRun) {
-				for (const content of presentNarrationAsAnswer(assistantMsg).content) {
-					if (content.type === "text") {
-						stdout.writeLine(`${sanitizeText(content.text)}\n`);
-					} else if (printThoughts && content.type === "thinking" && content.thinking.trim().length > 0) {
-						stdout.writeLine(`${sanitizeText(content.thinking)}\n`);
-					}
-				}
-			}
+			if (!schemaRun) writeAnswer(assistantMsg);
 		}
 		if (schemaResult !== undefined) stdout.writeLine(`${schemaResult}\n`);
 		session.setTextOutputCommitted(true);
+	} else if (mode === "text" && terminalFailure && !schemaRun) {
+		// A failed advisor replacement leaves this run's draft as its answer; the failure still reports below.
+		const fallback = session.getAdvisorFinalSyncFallbackAnswer();
+		if (fallback) {
+			writeAnswer(fallback);
+			session.setTextOutputCommitted(true);
+		}
 	}
 
 	// A turn-fatal exit cannot hold automation for the full normal drain budget. A run

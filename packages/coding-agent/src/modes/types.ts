@@ -315,6 +315,8 @@ export interface PresentAssistantOptions {
 	readonly before?: TranscriptBlock;
 	/** The voice model's spoken words, rather than a written reply. */
 	readonly spoken?: boolean;
+	/** Collapse a draft after a persisted advisor replacement. */
+	readonly superseded?: boolean;
 }
 
 /** A tool call about to get its transcript block. */
