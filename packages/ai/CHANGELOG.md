@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
+
 ### Fixed
 
 - GitHub Copilot Gemini models no longer fail every request with `400 invalid request body` when an MCP tool schema declares a `type` array (e.g. `["string", "null"]`); tool schemas are rewritten into Gemini's schema dialect ([#20198](https://github.com/can1357/oh-my-pi/issues/20198))
