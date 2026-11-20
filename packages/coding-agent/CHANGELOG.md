@@ -5,6 +5,8 @@
 ### Added
 
 - Tern can move the session from the folder in its composer bar: the directory picked there runs through `/move`
+- Added `tui.tmuxWindowName` (default off) to name the tmux window after the active session without its title card. Omp restores the original name and `automatic-rename` setting on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
+- Added `tui.tmuxWindowNameColor` to tint the session's tmux status entry with its accent color, restoring the window's prior styles on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
