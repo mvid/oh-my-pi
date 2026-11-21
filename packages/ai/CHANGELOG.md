@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ## [19.6.1] - 2026-12-14
+### Added
+
+- Added `/usage` quota reporting for the `antigravity-cli` provider through the official `agy /usage` command. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
 
 ### Fixed
 
