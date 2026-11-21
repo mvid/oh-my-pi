@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added `/usage` quota reporting for the `antigravity-cli` provider through the official `agy /usage` command. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
+
 ### Fixed
 
 - When the auth broker URL answers an error (e.g. a proxy's 403 during a DNS blip), omp drops that connection and reconnects, so sessions recover once the broker is reachable instead of failing until restart ([#19236](https://github.com/can1357/oh-my-pi/issues/19236))
