@@ -190,19 +190,22 @@ export async function fetchAgyUsage(params: UsageFetchParams, ctx: UsageFetchCon
 		directory = await fs.mkdtemp(path.join(os.tmpdir(), CAPTURE_PREFIX));
 		await fs.chmod(directory, 0o700);
 		await stageAgyCredentials(apiKey, directory);
-		const result = await ptree.exec([binary, "--app_data_dir=antigravity-cli", "-p", "/usage"], {
-			cwd: directory,
-			env: {
-				...Bun.env,
-				...agyCredentialEnv(),
-				AGY_CLI_DISABLE_AUTO_UPDATE: "1",
-				GEMINI_HOME: directory,
+		const result = await ptree.exec(
+			[binary, "--app_data_dir=antigravity-cli", "--disable-telemetry", "-p", "/usage"],
+			{
+				cwd: directory,
+				env: {
+					...Bun.env,
+					...agyCredentialEnv(),
+					AGY_CLI_DISABLE_AUTO_UPDATE: "1",
+					GEMINI_HOME: directory,
+				},
+				timeout: COMMAND_TIMEOUT_MS,
+				allowNonZero: true,
+				allowAbort: true,
+				...(params.signal ? { signal: params.signal } : {}),
 			},
-			timeout: COMMAND_TIMEOUT_MS,
-			allowNonZero: true,
-			allowAbort: true,
-			...(params.signal ? { signal: params.signal } : {}),
-		});
+		);
 		if (!result.ok || result.exitError?.aborted) {
 			ctx.logger?.warn("Antigravity CLI usage probe failed", { exitCode: result.exitCode });
 			return null;

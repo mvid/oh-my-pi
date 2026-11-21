@@ -139,15 +139,18 @@ describe("antigravityCliUsageProvider", () => {
 				cli,
 				`#!/bin/sh
 app_data=""
+telemetry="on"
 for arg in "$@"; do
 	case "$arg" in
 		--app_data_dir=*) app_data="\${arg#--app_data_dir=}" ;;
+		--disable-telemetry) telemetry="off" ;;
 	esac
 done
 printf 'SSH_TTY=%s\\n' "$SSH_TTY" > "$CAPTURE"
 printf 'AUTO_UPDATE=%s\\n' "$AGY_CLI_DISABLE_AUTO_UPDATE" >> "$CAPTURE"
 printf 'GEMINI_HOME=%s\\n' "$GEMINI_HOME" >> "$CAPTURE"
 printf 'APP_DATA=%s\\n' "$app_data" >> "$CAPTURE"
+printf 'TELEMETRY=%s\\n' "$telemetry" >> "$CAPTURE"
 if [ -f "$GEMINI_HOME/$app_data/antigravity-oauth-token" ]; then printf 'TOKEN=yes\\n' >> "$CAPTURE"; else printf 'TOKEN=no\\n' >> "$CAPTURE"; fi
 cat "$QUOTA_OUTPUT"
 `,
@@ -189,6 +192,7 @@ cat "$QUOTA_OUTPUT"
 				expect(lines).toContain("AUTO_UPDATE=1");
 				expect(lines).toContain("TOKEN=yes");
 				expect(lines).toContain("APP_DATA=antigravity-cli");
+				expect(lines).toContain("TELEMETRY=off");
 				const geminiHome = lines.find(line => line.startsWith("GEMINI_HOME="))?.slice("GEMINI_HOME=".length);
 				expect(geminiHome).toContain("omp-agy-usage-");
 				await expect(fs.access(geminiHome!)).rejects.toThrow();
