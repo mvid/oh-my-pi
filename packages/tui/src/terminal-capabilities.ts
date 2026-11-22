@@ -572,6 +572,11 @@ export function resolveImageProtocol(
 	if (imageProtocol === ImageProtocol.Kitty && env.TMUX && !tmuxPaneAllowsPassthrough(env)) {
 		return null;
 	}
+	// tmux discards the unwrapped OSC 1337 that encodeITerm2 emits, leaving blank rows. Let the
+	// SIXEL probe choose instead: tmux renders SIXEL itself for clients whose terminal has `Sxl`.
+	if (imageProtocol === ImageProtocol.Iterm2 && env.TMUX) {
+		return null;
+	}
 	return imageProtocol;
 }
 
