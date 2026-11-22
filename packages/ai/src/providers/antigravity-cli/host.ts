@@ -161,6 +161,8 @@ interface Turn {
 	stopped: PromiseWithResolvers<never>;
 	cancelling: boolean;
 	cancellation?: Promise<void>;
+	usageGroup?: string;
+	priorStepsMs: number;
 }
 
 /** Owns one ACP process and its live ledger; callers must retain it between tool steps. */
@@ -565,6 +567,7 @@ export class AgyHost implements ProviderSessionState {
 			response: Promise.withResolvers<PromptResponse>(),
 			stopped: Promise.withResolvers<never>(),
 			cancelling: false,
+			priorStepsMs: 0,
 		};
 		turn.stopped.promise.catch(() => undefined);
 		this.#held = undefined;
@@ -664,6 +667,7 @@ export class AgyHost implements ProviderSessionState {
 		const announced = await this.#awaitAnnouncement(name);
 		const step = this.#step;
 		const conversationId = this.#conversation?.id;
+		const turn = this.#turn;
 		if (
 			!announced ||
 			this.#process !== agy ||
@@ -673,8 +677,8 @@ export class AgyHost implements ProviderSessionState {
 			!conversationId ||
 			(callerId !== undefined && callerId !== conversationId) ||
 			this.#pending ||
-			!this.#turn ||
-			this.#turn.cancelling
+			!turn ||
+			turn.cancelling
 		) {
 			if (this.#process === agy) this.#fail(new Error("Antigravity CLI requested a tool outside the active step"));
 			return errorOutput("Tool call rejected; no execution occurred.");
@@ -695,7 +699,13 @@ export class AgyHost implements ProviderSessionState {
 		step.writer.toolCall({ type: "toolCall", id, name, arguments: args });
 		step.writer.usage(this.#contextTokens);
 		const digest = transcriptDigest([...step.messages, step.writer.output]);
-		step.writer.finish("toolUse", { type: "antigravityCli", conversationId, digest });
+		turn.usageGroup ??= id;
+		turn.priorStepsMs += step.writer.finish("toolUse", {
+			type: "antigravityCli",
+			conversationId,
+			digest,
+			usageGroup: turn.usageGroup,
+		});
 		this.#ledger = { count: step.messages.length + 1, digest, pendingToolCallId: id };
 		step.done.resolve();
 		return result.promise;
@@ -836,12 +846,17 @@ export class AgyHost implements ProviderSessionState {
 				logger.debug("Antigravity CLI has no durable turn checkpoint; live continuation remains available");
 			}
 		}
-		writer.finish(response.stopReason === "max_tokens" ? "length" : "stop", {
-			type: "antigravityCli",
-			conversationId: turn.conversationId,
-			digest,
-			checkpoint,
-		});
+		writer.finish(
+			response.stopReason === "max_tokens" ? "length" : "stop",
+			{
+				type: "antigravityCli",
+				conversationId: turn.conversationId,
+				digest,
+				checkpoint,
+				usageGroup: turn.usageGroup,
+			},
+			turn.priorStepsMs,
+		);
 		this.#ledger = { count: step.messages.length + 1, digest };
 		step.done.resolve();
 	}
