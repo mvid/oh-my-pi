@@ -138,17 +138,21 @@ describe("antigravityCliUsageProvider", () => {
 			await Bun.write(
 				cli,
 				`#!/bin/sh
+gemini_dir=""
 app_data=""
 for arg in "$@"; do
 	case "$arg" in
+		--gemini_dir=*) gemini_dir="\${arg#--gemini_dir=}" ;;
 		--app_data_dir=*) app_data="\${arg#--app_data_dir=}" ;;
+		-p|/usage) ;;
+		*) printf 'flags provided but not defined: %s\\n' "$arg" >&2; exit 2 ;;
 	esac
 done
 printf 'SSH_TTY=%s\\n' "$SSH_TTY" > "$CAPTURE"
 printf 'AUTO_UPDATE=%s\\n' "$AGY_CLI_DISABLE_AUTO_UPDATE" >> "$CAPTURE"
-printf 'GEMINI_HOME=%s\\n' "$GEMINI_HOME" >> "$CAPTURE"
+printf 'GEMINI_DIR=%s\\n' "$gemini_dir" >> "$CAPTURE"
 printf 'APP_DATA=%s\\n' "$app_data" >> "$CAPTURE"
-if [ -f "$GEMINI_HOME/$app_data/antigravity-oauth-token" ]; then printf 'TOKEN=yes\\n' >> "$CAPTURE"; else printf 'TOKEN=no\\n' >> "$CAPTURE"; fi
+if [ -f "$gemini_dir/$app_data/antigravity-oauth-token" ]; then printf 'TOKEN=yes\\n' >> "$CAPTURE"; else printf 'TOKEN=no\\n' >> "$CAPTURE"; fi
 cat "$QUOTA_OUTPUT"
 `,
 			);
@@ -189,9 +193,9 @@ cat "$QUOTA_OUTPUT"
 				expect(lines).toContain("AUTO_UPDATE=1");
 				expect(lines).toContain("TOKEN=yes");
 				expect(lines).toContain("APP_DATA=antigravity-cli");
-				const geminiHome = lines.find(line => line.startsWith("GEMINI_HOME="))?.slice("GEMINI_HOME=".length);
-				expect(geminiHome).toContain("omp-agy-usage-");
-				await expect(fs.access(geminiHome!)).rejects.toThrow();
+				const geminiDir = lines.find(line => line.startsWith("GEMINI_DIR="))?.slice("GEMINI_DIR=".length);
+				expect(geminiDir).toContain("omp-agy-usage-");
+				await expect(fs.access(geminiDir!)).rejects.toThrow();
 				process.env.PI_AGY_PATH = path.relative(process.cwd(), cli);
 				const relative = await fetchAgyUsage(params, context);
 				expect(relative?.limits).toHaveLength(5);
