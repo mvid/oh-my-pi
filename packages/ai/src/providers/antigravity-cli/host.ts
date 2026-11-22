@@ -180,6 +180,8 @@ interface Turn {
 	stopped: PromiseWithResolvers<never>;
 	cancelling: boolean;
 	cancellation?: Promise<void>;
+	usageGroup?: string;
+	priorStepsMs: number;
 }
 
 /** Owns one ACP process and its live ledger; callers must retain it between tool steps. */
@@ -624,6 +626,7 @@ export class AgyHost implements ProviderSessionState {
 			response: Promise.withResolvers<PromptResponse>(),
 			stopped: Promise.withResolvers<never>(),
 			cancelling: false,
+			priorStepsMs: 0,
 		};
 		turn.stopped.promise.catch(() => undefined);
 		this.#held = undefined;
@@ -762,14 +765,21 @@ export class AgyHost implements ProviderSessionState {
 	/** Publish `pending` as the step's tool call and hold its MCP request until omp returns the result. */
 	#park(pending: PendingCall, step: ActiveStep): void {
 		const conversationId = this.#conversation?.id;
-		if (!conversationId) throw new Error("Antigravity CLI conversation is unavailable");
+		const turn = this.#turn;
+		if (!conversationId || !turn) throw new Error("Antigravity CLI conversation is unavailable");
 		this.#pending = pending;
 		this.#releaseHeld(step.writer);
 		step.writer.toolCall(pending.call);
 		step.writer.usage(this.#contextTokens);
 		const transcript = [...step.messages, step.writer.output];
 		const digest = transcriptDigest(transcript);
-		step.writer.finish("toolUse", { type: "antigravityCli", conversationId, digest });
+		turn.usageGroup ??= pending.call.id;
+		turn.priorStepsMs += step.writer.finish("toolUse", {
+			type: "antigravityCli",
+			conversationId,
+			digest,
+			usageGroup: turn.usageGroup,
+		});
 		this.#ledger = { entries: ledgerEntries(transcript), pendingToolCallId: pending.call.id };
 		step.done.resolve();
 		// Its hold limit passed while queued; omp still runs it and agy receives the result in a new turn.
@@ -909,12 +919,17 @@ export class AgyHost implements ProviderSessionState {
 				logger.debug("Antigravity CLI has no durable turn checkpoint; live continuation remains available");
 			}
 		}
-		writer.finish(response.stopReason === "max_tokens" ? "length" : "stop", {
-			type: "antigravityCli",
-			conversationId: turn.conversationId,
-			digest,
-			checkpoint,
-		});
+		writer.finish(
+			response.stopReason === "max_tokens" ? "length" : "stop",
+			{
+				type: "antigravityCli",
+				conversationId: turn.conversationId,
+				digest,
+				checkpoint,
+				usageGroup: turn.usageGroup,
+			},
+			turn.priorStepsMs,
+		);
 		this.#ledger = { entries: ledgerEntries(transcript) };
 		step.done.resolve();
 	}
