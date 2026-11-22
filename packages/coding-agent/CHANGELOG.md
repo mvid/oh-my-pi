@@ -22,6 +22,7 @@
 - `/reload-plugins` now re-imports extension modules, so editing an extension no longer requires a session restart ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid)).
 - Agent frontmatter `restrictTools` provides a hard tool allowlist for subagents and disables MCP, extension tools, and custom tools. ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 - Eval `agent()` calls can set a per-call wall-clock timeout, and handle results report the served model and canonical model family. ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+- Added `advisor.finalSync` (off by default): the main agent waits up to 30 seconds for final advisor reviews, and a note at or above `advisor.continueSeverity` produces one standalone replacement answer; the earlier answer collapses behind "Earlier answer superseded after advisor review" in the transcript and HTML export while both answers and their usage stay in history
 - `/wt` (TUI, ACP, RPC and `worktree.onStart`) runs the new worktree's `post-checkout` hook as `git worktree add` does, with a spinner in the TUI, then loads the skills and commands it added; a failing hook keeps the worktree and shows a warning, and quitting while it runs keeps that worktree with a warning. In an ovnfs checkout only a `core.hooksPath` hook runs ([#20045](https://github.com/can1357/oh-my-pi/pull/20045) by [@Dangerboi](https://github.com/Dangerboi))
 
 ### Changed
@@ -36,6 +37,7 @@
 ### Fixed
 
 - Auto-restart now waits while the executable is missing or mid-build instead of relaunching an absent path, and binary builds land via an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
+- Print mode prints the earlier answer when its advisor replacement fails, still reporting the failure and a non-zero exit
 - Fixed the bash tool treating leading `cd` targets with active glob, brace, or named-user home expansion as literal working directories; these commands now stay with the shell ([#20024](https://github.com/can1357/oh-my-pi/pull/20024) by [@eggpeat](https://github.com/eggpeat))
 - Fixed AST edits and searches across several targets duplicating explicit `local://` file names (such as `local://example.ts/example.ts`) or replacing symlinked file names in previews, search results, and the edit journal ([#20025](https://github.com/can1357/oh-my-pi/pull/20025) by [@eggpeat](https://github.com/eggpeat))
 - Fixed Claude-format plugin agents losing tools whose Claude Code names match no OMP built-in: frontmatter `tools:` now translates `WebFetch`, `WebSearch`, `TodoWrite`, `AskUserQuestion`, `MultiEdit`, `Agent`, and the rest to their OMP equivalents, and `Agent` infers unrestricted spawns like `Task` ([#19887](https://github.com/can1357/oh-my-pi/pull/19887) by [@joseotaviorf](https://github.com/joseotaviorf))
