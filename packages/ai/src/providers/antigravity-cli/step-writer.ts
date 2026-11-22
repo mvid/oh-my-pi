@@ -12,6 +12,8 @@ export class StepWriter {
 	#stream: AssistantMessageEventStream;
 	#textIndex: number | undefined;
 	#thinkingIndex: number | undefined;
+	readonly #startMs = performance.now();
+	#firstTokenMs: number | undefined;
 
 	/** Start one assistant stream; subsequent methods are inert after its terminal event. */
 	constructor(model: Model<Api>, stream: AssistantMessageEventStream) {
@@ -44,6 +46,7 @@ export class StepWriter {
 	/** Append a visible text delta, ending any open thinking block first. */
 	text(delta: string): void {
 		if (!delta || this.done) return;
+		this.#firstTokenMs ??= performance.now();
 		this.#endThinking();
 		if (this.#textIndex === undefined) {
 			this.output.content.push({ type: "text", text: "" });
@@ -59,6 +62,7 @@ export class StepWriter {
 	/** Append a thinking delta, ending any open text block first. */
 	thinking(delta: string): void {
 		if (!delta || this.done) return;
+		this.#firstTokenMs ??= performance.now();
 		this.#endText();
 		if (this.#thinkingIndex === undefined) {
 			this.output.content.push({ type: "thinking", thinking: "" });
@@ -74,6 +78,7 @@ export class StepWriter {
 	/** Emit the host-validated tool call with a complete argument object. */
 	toolCall(call: ToolCall): void {
 		if (this.done) return;
+		this.#firstTokenMs ??= performance.now();
 		this.#endText();
 		this.#endThinking();
 		this.output.content.push(call);
@@ -107,19 +112,24 @@ export class StepWriter {
 		usage.totalTokens = usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
 	}
 
-	/** Finish once, retaining the conversation fingerprint needed by the next request. */
-	finish(reason: "stop" | "length" | "toolUse", payload: AntigravityCliPayload): void {
-		if (this.done) return;
+	/** Finish once and return this step's elapsed time for the turn's billed duration. */
+	finish(reason: "stop" | "length" | "toolUse", payload: AntigravityCliPayload, priorStepsMs = 0): number {
+		if (this.done) return 0;
+		const elapsed = this.#finishTiming();
 		this.#endText();
 		this.#endThinking();
+		// Only the step with the turn's bill contributes to its total duration.
+		if (reason !== "toolUse") this.output.duration = priorStepsMs + elapsed;
 		this.output.stopReason = reason;
 		this.output.providerPayload = payload;
 		this.#stream.push({ type: "done", reason, message: this.output });
+		return elapsed;
 	}
 
 	/** Fail once without allowing later ACP events to mutate the published result. */
 	fail(result: FinalizeResult): void {
 		if (this.done) return;
+		this.output.duration = this.#finishTiming();
 		this.#endText();
 		this.#endThinking();
 		this.output.stopReason = result.stopReason;
@@ -127,6 +137,11 @@ export class StepWriter {
 		this.output.errorStatus = result.status;
 		this.output.errorId = result.id;
 		this.#stream.push({ type: "error", reason: result.stopReason, error: this.output });
+	}
+
+	#finishTiming(): number {
+		if (this.#firstTokenMs !== undefined) this.output.ttft = this.#firstTokenMs - this.#startMs;
+		return performance.now() - this.#startMs;
 	}
 
 	#endText(): void {
