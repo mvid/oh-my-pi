@@ -35,6 +35,35 @@ function settle(meter: TokenRateMeter, count: number, billed = 600): number {
 	return clock;
 }
 
+function endAgy(
+	meter: TokenRateMeter,
+	group: string,
+	timestamp: number,
+	completedAt: number,
+	bill?: { output: number; duration: number },
+): void {
+	meter.endMessage({
+		role: "assistant",
+		content: [],
+		api: "antigravity-acp",
+		provider: "antigravity-cli",
+		model: "gemini-3.8-flash",
+		stopReason: bill ? "stop" : "toolUse",
+		timestamp,
+		completedAt,
+		duration: bill?.duration,
+		usage: {
+			input: 0,
+			output: bill?.output ?? 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: bill?.output ?? 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
+		providerPayload: { type: "antigravityCli", conversationId: "session", digest: "", usageGroup: group },
+	});
+}
+
 describe("TokenRateMeter", () => {
 	it("reports null until enough tokens and stream time have accumulated", () => {
 		const meter = new TokenRateMeter(words);
@@ -78,6 +107,49 @@ describe("TokenRateMeter", () => {
 		meter.push("x y", 20_000);
 		meter.end(1500, 20_100);
 		expect(meter.rate(20_100)).toBeCloseTo(1500 / 20.1, 0);
+	});
+
+	it("counts one turn bill over all active steps and excludes tool time", () => {
+		const rate = (combined: boolean) => {
+			const meter = new TokenRateMeter(words);
+			let clock = settle(meter, 3, 900);
+			for (let i = 0; i < 3; i++) {
+				meter.begin(clock);
+				stream(meter, clock, clock + 2_000, 10);
+				if (combined) {
+					endAgy(meter, "turn", clock, clock + 2_000, i === 2 ? { output: 750, duration: 6_000 } : undefined);
+				} else {
+					meter.end(250, clock + 2_000);
+				}
+				clock += 7_000;
+			}
+			return meter.rate(clock) ?? 0;
+		};
+		const perStep = rate(false);
+		expect(perStep).toBeGreaterThan(0);
+		expect(rate(true)).toBeCloseTo(perStep, 5);
+	});
+
+	it("retains a later bill's hidden tokens after an abort or a different parked turn", () => {
+		const rate = (first: "billed" | "aborted" | "parked") => {
+			const meter = new TokenRateMeter(words);
+			meter.begin(0);
+			stream(meter, 0, 2_000, 10);
+			if (first === "parked") endAgy(meter, "discarded", 0, 2_000);
+			else meter.end(first === "billed" ? 200 : undefined, 2_000);
+
+			meter.begin(7_000);
+			stream(meter, 7_000, 9_000, 10);
+			endAgy(meter, "new", 7_000, 9_000);
+			meter.begin(14_000);
+			stream(meter, 14_000, 16_000, 10);
+			endAgy(meter, "new", 14_000, 16_000, { output: 900, duration: 4_000 });
+			return meter.rate(16_000) ?? 0;
+		};
+		const billed = rate("billed");
+		expect(billed).toBeGreaterThan(0);
+		expect(rate("aborted")).toBeCloseTo(billed, 5);
+		expect(rate("parked")).toBeCloseTo(billed, 5);
 	});
 
 	it("never amplifies a visible burst by overhead learned from small tool calls", () => {
