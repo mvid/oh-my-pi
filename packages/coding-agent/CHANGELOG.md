@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added opt-in `eval.speculation.enabled` to start literal `completion()` calls while eval cells stream, with `eval.speculation.maxPerTurn` limiting speculative requests. ([#15773](https://github.com/can1357/oh-my-pi/pull/15773) by [@mvid](https://github.com/mvid)).
 - Added a `display.showUsageModels` setting (default `true`) that opts out of the "Models with usage data" list in `/usage`, for users who only want the quota bars ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Added a `display.showZeroUsageMeters` setting to hide untouched supplemental model and tier quota meters from live usage reports ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Added `tui.tmuxWindowName` (default off), which renames the enclosing tmux window to the active session name without its title card and restores the original name and `automatic-rename` setting on every exit path ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
