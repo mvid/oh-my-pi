@@ -5,6 +5,9 @@
 ### Added
 
 - Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
+### Changed
+
+- The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
 
 ### Fixed
 
