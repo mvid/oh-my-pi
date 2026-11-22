@@ -4,6 +4,8 @@
  * Lives in `utils/` so neither the render layer nor the vibe runtime has to
  * depend on the other for a pure arithmetic helper.
  */
+import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+
 const MIN_DURATION_MS = 100;
 
 type AssistantUsage = {
@@ -203,13 +205,12 @@ function decayedRate(
  * multiplicative: a fast burst of visible tokens is never amplified by what
  * earlier messages hid.
  *
- * Stream time runs from {@link begin} to {@link end}; callers pass the
- * message's own request-start timestamp and `timestamp + duration` (epoch ms,
- * the `Date.now()` clock) so dispatch latency never shortens a span. Tool
- * execution between messages neither ages the sums nor counts as time, so the
- * readout holds across it. Each `AgentSession` owns one meter, so background
- * subagents keep their own reading; {@link seed} restores it from the last
- * completed turn after a history swap and {@link reset} blanks it.
+ * Stream time runs from {@link begin} to {@link end}. {@link endMessage} uses
+ * the request duration for single messages and the completion time for grouped
+ * bills, whose duration includes earlier steps. Tool execution between messages
+ * neither ages the sums nor counts as time. Each `AgentSession` owns one meter,
+ * so background subagents keep their own reading. {@link seed} restores it
+ * from the last completed turn and {@link reset} blanks it.
  *
  * Whole-message averages come from {@link calculateTokensPerSecond} instead.
  */
@@ -241,6 +242,10 @@ export class TokenRateMeter implements TokenRateReading {
 	/** Decayed sums behind the hidden-token rate estimate: unstreamed tokens over hidden-phase time. */
 	#hiddenTokens = 0;
 	#hiddenSpanMs = 0;
+	#usageGroup: string | undefined;
+	#parkedLocal = 0;
+	#parkedSpanMs = 0;
+	#parkedHiddenMs = 0;
 
 	constructor(count: (text: string) => number) {
 		this.#count = count;
@@ -302,28 +307,55 @@ export class TokenRateMeter implements TokenRateReading {
 		this.#pendingTokens = -1;
 	}
 
+	endMessage(message: AssistantMessage): void {
+		const payload = message.providerPayload;
+		const group = payload?.type === "antigravityCli" ? payload.usageGroup : undefined;
+		const endMs =
+			group !== undefined
+				? message.completedAt
+				: message.duration !== undefined
+					? message.timestamp + message.duration
+					: undefined;
+		this.end(message.usage.output, endMs, group, group !== undefined && message.stopReason === "toolUse");
+	}
+
 	/**
-	 * Close the in-flight message. `outputTokens` is the provider's billed
-	 * output count; when absent or zero (aborted stream) the local estimate
-	 * stands and the hidden-token rate is left untouched.
+	 * Close the in-flight message. Unbilled messages keep their local estimate.
+	 * Parked steps also retain their counts and spans for their group's final bill.
 	 */
-	end(outputTokens: number | undefined, nowMs: number = Date.now()): void {
+	end(outputTokens: number | undefined, nowMs: number = Date.now(), group?: string, parked = false): void {
 		if (this.#startedAt === null) return;
 		this.#flushPending(false, nowMs);
 		this.#advance(nowMs);
-		const spanMs = nowMs - this.#startedAt;
+		const spanMs = (group === undefined ? nowMs : this.#advancedTo) - this.#startedAt;
+		const carried = group !== undefined && this.#usageGroup === group;
+		const groupLocal = this.#inflightLocal + (carried ? this.#parkedLocal : 0);
+		const groupSpanMs = spanMs + (carried ? this.#parkedSpanMs : 0);
+		const groupHiddenMs = this.#inflightHiddenMs + (carried ? this.#parkedHiddenMs : 0);
 		const billed = outputTokens !== undefined && Number.isFinite(outputTokens) && outputTokens > 0;
-		let extra = 0;
+		let hidden = 0;
 		if (billed) {
-			const hidden = outputTokens - this.#inflightLocal;
+			hidden = outputTokens - groupLocal;
+			if (carried) hidden = Math.max(0, hidden);
 			this.#hiddenTokens = this.#hiddenTokens * METER_HIDDEN_DECAY + hidden;
-			this.#hiddenSpanMs = this.#hiddenSpanMs * METER_HIDDEN_DECAY + this.#inflightHiddenMs;
-			extra = hidden - this.#inflightHiddenRate * this.#inflightHiddenMs;
+			this.#hiddenSpanMs = this.#hiddenSpanMs * METER_HIDDEN_DECAY + groupHiddenMs;
 		}
+		this.#usageGroup = parked ? group : undefined;
+		if (parked) {
+			this.#parkedLocal = groupLocal;
+			this.#parkedSpanMs = groupSpanMs;
+			this.#parkedHiddenMs = groupHiddenMs;
+		}
+		const estimatedRate =
+			spanMs > 0 && (billed || parked) ? (this.#inflightHiddenRate * this.#inflightHiddenMs) / spanMs : 0;
+		const hiddenRate = groupSpanMs > 0 ? hidden / groupSpanMs : 0;
 		for (let k = 0; k < this.#history.length; k++) {
 			const live = this.#inflight[k];
-			// `extra` spread uniformly over the span has kernel weight `time / span`.
-			const corrected = live.tokens + (spanMs > 0 ? (extra * live.time) / spanMs : 0);
+			// The parked steps already contributed their visible tokens. Spread only
+			// the unstreamed tokens over the group's accumulated active time.
+			const billTime =
+				carried && hidden > 0 ? (live.halfLifeMs / LN2) * (1 - 2 ** (-groupSpanMs / live.halfLifeMs)) : live.time;
+			const corrected = live.tokens - estimatedRate * live.time + hiddenRate * billTime;
 			this.#history[k].tokens += Math.max(0, corrected);
 			this.#history[k].time += live.time;
 		}
@@ -333,6 +365,7 @@ export class TokenRateMeter implements TokenRateReading {
 	/** Drop the window; the readout goes blank until a new run accumulates enough tokens. */
 	reset(): void {
 		this.#clearInflight();
+		this.#usageGroup = undefined;
 		for (const sums of this.#history) sums.reset();
 	}
 	/**
@@ -347,6 +380,7 @@ export class TokenRateMeter implements TokenRateReading {
 			return;
 		}
 		this.#clearInflight();
+		this.#usageGroup = undefined;
 		const scale = Math.max(1, METER_MIN_TOKENS / outputTokens, METER_MIN_TIME_MS / durationMs);
 		for (const sums of this.#history) {
 			sums.tokens = outputTokens * scale;
