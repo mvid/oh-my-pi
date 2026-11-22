@@ -26,6 +26,7 @@
 
 ### Changed
 
+- Sessions that fell back after their model refused the content (for example `Refusal (cyber)`) now retry that model after a compaction, unless `retry.fallbackRevertPolicy` is `never` ([#14744](https://github.com/can1357/oh-my-pi/pull/14744) by [@mvid](https://github.com/mvid))
 - Coding agents now distinguish greenfield and established compatibility contracts, defaulting undeclared projects and scopes to preserving existing behavior. ([#15782](https://github.com/can1357/oh-my-pi/pull/15782) by [@mvid](https://github.com/mvid)).
 - `session_shutdown` now carries `reason: 'shutdown' | 'reload'`, so an extension's reload teardown can be told apart from the session ending ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid)).
 - Sessions following the default model role now adopt watched role changes while preserving explicit, restored, and manually selected models ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid))
