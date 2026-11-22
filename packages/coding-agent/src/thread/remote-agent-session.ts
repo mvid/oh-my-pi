@@ -976,11 +976,7 @@ export class RemoteAgentSession implements AgentViewSession {
 			case "message_end":
 				this.#state = { ...this.#state, streamMessage: null };
 				if (event.message.role === "assistant") {
-					const message = event.message;
-					this.tokenRate.end(
-						message.usage.output,
-						message.duration !== undefined ? message.timestamp + message.duration : undefined,
-					);
+					this.tokenRate.endMessage(event.message);
 				}
 				return;
 			case "tool_execution_update":
