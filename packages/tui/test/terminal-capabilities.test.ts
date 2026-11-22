@@ -653,6 +653,20 @@ describe("tmux image protocol selection", () => {
 		expect(resolveImageProtocol("base", { TERM: "tmux-256color" }, true)).toBeNull();
 	});
 
+	it("keeps iTerm2 identity in tmux but leaves images to the SIXEL probe instead of OSC 1337", () => {
+		// A tmux server started from iTerm2 leaks the iTerm2 session variables into every pane.
+		const env = {
+			TMUX: "/tmp/tmux-1000/default,4242,0",
+			TERM_PROGRAM: "tmux",
+			TERM: "screen-256color",
+			ITERM_SESSION_ID: "w0t0p0:B251ED90-8DA5-42D3-9C16-250891074F70",
+			LC_TERMINAL: "iTerm2",
+		};
+		const id = detectTerminalId(env);
+		expect(id).toBe("iterm2");
+		expect(resolveImageProtocol(id, env, true)).toBeNull();
+	});
+
 	// tmux 3.3+ drops `\x1bPtmux;` envelopes unless `allow-passthrough` is on,
 	// so a Kitty client identity alone must not select Kitty graphics.
 	for (const [name, socket, passthrough, expected] of [
