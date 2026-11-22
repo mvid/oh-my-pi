@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `createSupersededAnswerDisclosure` and `supersededAnswerEntryIds` for collapsing answers superseded after advisor review, and `ChatTranscriptBuilder.setSuperseded` for branch outlines
 - Added `AGENT_KILL_LABEL`, `InterruptReason` and `isInterruptReason` so hosts can tell a parent agent's kill apart from a user interrupt ([#20012](https://github.com/can1357/oh-my-pi/pull/20012) by [@nick-maderight](https://github.com/nick-maderight))
 
 ### Fixed

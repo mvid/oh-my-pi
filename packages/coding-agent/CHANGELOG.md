@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `advisor.finalSync` (off by default): the main agent waits up to 30 seconds for final advisor reviews, and a note at or above `advisor.continueSeverity` produces one standalone replacement answer; the earlier answer collapses behind "Earlier answer superseded after advisor review" in the transcript and HTML export while both answers and their usage stay in history
 - Agent frontmatter `restrictTools` provides a hard tool allowlist for subagents and disables MCP, extension tools, and custom tools. ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 - Eval `agent()` calls can set a per-call wall-clock timeout, and handle results report the served model and canonical model family. ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 - `/reload-plugins` now re-imports extension modules, so editing an extension no longer requires a session restart ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid)).
@@ -35,6 +36,7 @@
 
 ### Fixed
 
+- Print mode prints the earlier answer when its advisor replacement fails, still reporting the failure and a non-zero exit
 - Auto-restart now waits while the executable is missing or mid-build instead of relaunching an absent path, and binary builds land via an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 - Fixed the bash tool treating leading `cd` targets with active glob, brace, or named-user home expansion as literal working directories; these commands now stay with the shell ([#20024](https://github.com/can1357/oh-my-pi/pull/20024) by [@eggpeat](https://github.com/eggpeat))
 - Fixed AST edits and searches across several targets duplicating explicit `local://` file names (such as `local://example.ts/example.ts`) or replacing symlinked file names in previews, search results, and the edit journal ([#20025](https://github.com/can1357/oh-my-pi/pull/20025) by [@eggpeat](https://github.com/eggpeat))
