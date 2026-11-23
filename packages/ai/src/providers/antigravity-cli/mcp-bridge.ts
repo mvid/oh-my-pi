@@ -47,8 +47,13 @@ export class McpBridge {
 	readonly #sockets = new Set<Socket<Connection>>();
 	#closed = false;
 
-	/** Start listening immediately on an ephemeral IPv4 loopback port. */
-	constructor(tools: readonly McpToolDefinition[], onCall: McpCallHandler, onDisconnect?: () => void) {
+	/** Start listening immediately on an ephemeral IPv4 loopback port. A non-exclusive bridge accepts reconnects. */
+	constructor(
+		tools: readonly McpToolDefinition[],
+		onCall: McpCallHandler,
+		onDisconnect?: () => void,
+		exclusive = true,
+	) {
 		const byName = new Map(tools.map(tool => [tool.name, tool]));
 		if (byName.size !== tools.length) throw new Error("Duplicate Antigravity CLI tool name");
 		this.#server = Bun.listen<Connection>({
@@ -63,7 +68,7 @@ export class McpBridge {
 						ended: Promise.withResolvers<void>(),
 						requests: new Set(),
 					};
-					if (this.#closed || this.#sockets.size > 0) {
+					if (this.#closed || (exclusive && this.#sockets.size > 0)) {
 						socket.terminate();
 						return;
 					}

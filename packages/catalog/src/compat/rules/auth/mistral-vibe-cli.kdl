@@ -1,0 +1,8 @@
+// Sign-in mints a Vibe plan API key the same way the `mistral` provider does;
+// `vibe-acp` receives it as MISTRAL_API_KEY.
+auth "mistral-vibe-cli" {
+	name "Mistral Vibe CLI (Vibe plan via vibe-acp)"
+	env "MISTRAL_API_KEY"
+	login "custom" hook="mistral-vibe-sign-in"
+	login-subscription #true
+}
