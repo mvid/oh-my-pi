@@ -38,6 +38,7 @@
 - Added Anthropic priority entitlement to usage reports so automatic fast mode skips known-ineligible accounts ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added OpenAI priority downgrade detection without treating Codex service-tier echoes as served-tier evidence ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added `/reload-config` to reread persisted configuration in a running session and report changed settings or a reload error ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid))
+- `/reload-plugins` now re-imports extension modules, so editing an extension no longer requires a session restart ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid)).
 - `/wt` (TUI, ACP, RPC and `worktree.onStart`) runs the new worktree's `post-checkout` hook as `git worktree add` does, with a spinner in the TUI, then loads the skills and commands it added; a failing hook keeps the worktree and shows a warning, and quitting while it runs keeps that worktree with a warning. In an ovnfs checkout only a `core.hooksPath` hook runs ([#20045](https://github.com/can1357/oh-my-pi/pull/20045) by [@Dangerboi](https://github.com/Dangerboi))
 
 ### Changed
@@ -55,6 +56,7 @@
 - Added a `display.showZeroUsageMeters` setting to hide untouched supplemental model and tier quota meters from live usage reports ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Added opt-in `eval.speculation.enabled` to start literal `completion()` calls while eval cells stream, with `eval.speculation.maxPerTurn` limiting speculative requests. ([#15773](https://github.com/can1357/oh-my-pi/pull/15773) by [@mvid](https://github.com/mvid)).
 - `/wt` (TUI, ACP, RPC and `worktree.onStart`) runs the new worktree's `post-checkout` hook as `git worktree add` does, with a spinner in the TUI, then loads the skills and commands it added; a failing hook keeps the worktree and shows a warning, and quitting while it runs keeps that worktree with a warning. In an ovnfs checkout only a `core.hooksPath` hook runs ([#20045](https://github.com/can1357/oh-my-pi/pull/20045) by [@Dangerboi](https://github.com/Dangerboi))
+- `session_shutdown` now carries `reason: 'shutdown' | 'reload'`, so an extension's reload teardown can be told apart from the session ending ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid)).
 
 ### Fixed
 
