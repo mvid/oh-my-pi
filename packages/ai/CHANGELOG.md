@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `mistral-vibe-cli` provider, which runs Mistral's `vibe-acp` (legacy harness) so the Vibe plan serves requests through the official client while omp's system prompt and tools stay in control
+
 ### Fixed
 
 - Text that quotes `<think>` or `</think>` in inline code or a code block no longer splits at the quote: a reply no longer turns into a thinking block after an earlier unmatched backtick, and leaked reasoning no longer ends early and spills into the reply.

@@ -1,0 +1,27 @@
+// Catalog entry for "mistral-vibe-cli": Mistral's Vibe CLI (`vibe-acp`) driven as
+// a local subprocess over the Agent Client Protocol, billed against the Vibe plan.
+
+provider "mistral-vibe-cli" {
+	default-model "mistral-vibe-cli-latest"
+	// ACP exposes model/effort selection, but no per-request output-token cap.
+	preserves-max-output-tokens #false
+
+	// Vibe 2.26's default model. Other Mistral API model ids work as custom models;
+	// the transport configures Vibe for whichever model a request names.
+	seed api="vibe-acp" base-url="https://api.mistral.ai/v1" bundle="always" {
+		model "mistral-vibe-cli-latest" name="Mistral Medium 3.5 (Vibe)" {
+			reasoning #true
+			input "text" "image"
+			cost input=0 output=0 cache-read=0 cache-write=0
+			limits context=262144 max-tokens=262144
+			supports-tools #true
+		}
+	}
+
+	// Vibe offers this model only `off` and `high` thinking.
+	models "mistral-vibe-cli-latest" {
+		thinking-mode "effort"
+		thinking-efforts "high"
+		thinking-default-level "high"
+	}
+}
