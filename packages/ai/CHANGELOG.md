@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `mistral-vibe-cli` provider, which runs Mistral's `vibe-acp` (legacy harness) so the Vibe plan serves requests through the official client while omp's system prompt and tools stay in control
+
 ### Fixed
 
 - DeepSeek tool calls written as DSML text on OpenRouter's Responses route (and other Responses hosts) are now turned into real tool calls while streaming, as on the chat-completions route, instead of failing and triggering a retry nudge

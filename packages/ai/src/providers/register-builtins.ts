@@ -317,6 +317,12 @@ export const streamAntigravityCli = createLazyProviderStream(
 	mod => mod.streamAntigravityCli,
 );
 
+/** Stream the Mistral Vibe CLI (`vibe-acp`) through the shared watchdog. */
+export const streamMistralVibeCli = createLazyProviderStream(
+	() => import("./mistral-vibe-cli"),
+	mod => mod.streamMistralVibeCli,
+);
+
 /** Stream Apple's on-device Foundation Model through the shared watchdog. */
 export const streamAppleFoundationModels = createLazyProviderStream(
 	() => import("./apple-foundation-models"),

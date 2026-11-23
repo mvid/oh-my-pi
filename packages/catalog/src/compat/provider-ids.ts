@@ -54,6 +54,7 @@ export type KnownProvider =
 	| "minimax-code"
 	| "minimax-code-cn"
 	| "mistral"
+	| "mistral-vibe-cli"
 	| "modal"
 	| "modular"
 	| "moonshot"
