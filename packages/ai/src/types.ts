@@ -1267,6 +1267,8 @@ export interface AntigravityCliPayload {
 	conversationId: string;
 	/** Structural digest of the transcript through this message. */
 	digest: string;
+	/** ID shared by steps whose token usage is reported together at turn end. */
+	usageGroup?: string;
 	/** Present on the step that ended agy's turn. */
 	checkpoint?: AntigravityCliCheckpoint;
 }
