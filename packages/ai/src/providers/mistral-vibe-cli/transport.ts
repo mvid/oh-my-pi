@@ -5,6 +5,7 @@
  * private VIBE_HOME with its config, omp's tools as one MCP server, and one agent
  * profile per system prompt.
  */
+import { rmSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -56,10 +57,9 @@ export async function startVibeTransport(options: AgyTransportOptions, settings:
 		if (closed) return;
 		closed = true;
 		bridge.close();
-		if (child) child.kill("SIGKILL");
-		void (child?.exited ?? Promise.resolve())
-			.then(() => fs.rm(home, { recursive: true, force: true }))
-			.catch(() => undefined);
+		child?.kill("SIGKILL");
+		// Synchronous: a session closed during process exit never reaches an awaited removal.
+		rmSync(home, { recursive: true, force: true });
 	};
 	try {
 		await Bun.write(path.join(home, "config.toml"), vibeConfig(settings.model, bridge.port));
