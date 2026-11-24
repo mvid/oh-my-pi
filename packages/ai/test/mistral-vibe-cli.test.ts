@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { type } from "@oh-my-pi/omptype";
@@ -286,6 +286,9 @@ describe.skipIf(!vibeInstalled)("Mistral Vibe CLI provider against vibe-acp", ()
 		const options = { apiKey: "test-key", sessionId: "e2e", providerSessionState: sessions, cwd };
 		const messages = [user("read a.txt")];
 		const context = { systemPrompt: ["You are the omp test agent."], messages, tools };
+		const vibeHomes = async () =>
+			(await readdir(tmpdir())).filter(name => name.startsWith("omp-vibe-") && name !== "omp-vibe-store");
+		const homesBefore = await vibeHomes();
 
 		const first = await streamMistralVibeCli(model, context, options).result();
 		expect(first.errorMessage).toBeUndefined();
@@ -309,6 +312,9 @@ describe.skipIf(!vibeInstalled)("Mistral Vibe CLI provider against vibe-acp", ()
 		expect(second.stopReason).toBe("stop");
 		expect(textOf(second)).toContain("FILE BODY");
 		expect(mock.requests.at(-1)?.roles.at(-1)).toBe("tool");
+		// A session closed while omp exits gets no chance to await cleanup.
+		for (const host of sessions.values()) host.close();
+		expect(await vibeHomes()).toEqual(homesBefore);
 	}, 60_000);
 
 	it("fails a request Vibe's plan rejects with its HTTP status so model fallback applies", async () => {
