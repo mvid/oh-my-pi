@@ -52,6 +52,7 @@ import type { GoogleGeminiCliOptions } from "./providers/google-gemini-cli";
 import type { GoogleVertexOptions } from "./providers/google-vertex";
 import { streamKimi } from "./providers/kimi";
 import type { KiroOptions } from "./providers/kiro/stream";
+import type { MistralVibeCliOptions } from "./providers/mistral-vibe-cli";
 import type { OllamaChatOptions } from "./providers/ollama";
 import type { OpenAICompletionsOptions } from "./providers/openai-completions";
 import { streamPiNative } from "./providers/pi-native-client";
@@ -68,6 +69,7 @@ import {
 	streamGoogleGeminiCli,
 	streamGoogleVertex,
 	streamKiro,
+	streamMistralVibeCli,
 	streamOllama,
 	streamOpenAICodexResponses,
 	streamOpenAICompletions,
@@ -1057,6 +1059,13 @@ function streamDispatch<TApi extends Api>(
 				providerModel as Model<"antigravity-acp">,
 				context,
 				providerOptions as AntigravityCliOptions,
+			);
+
+		case "vibe-acp":
+			return streamMistralVibeCli(
+				providerModel as Model<"vibe-acp">,
+				context,
+				providerOptions as MistralVibeCliOptions,
 			);
 
 		case "apple-foundation-models":
@@ -2466,6 +2475,14 @@ function mapOptionsForApi<TApi extends Api>(
 					? requireSupportedEffort(agyModel, options.reasoning)
 					: undefined;
 			return castApi<"antigravity-acp">({ ...base, cwd: options?.cwd, reasoning });
+		}
+		case "vibe-acp": {
+			const vibeModel = model as Model<"vibe-acp">;
+			const reasoning =
+				options?.reasoning && !options.disableReasoning && !options.forceReasoningOff && vibeModel.reasoning
+					? requireSupportedEffort(vibeModel, options.reasoning)
+					: undefined;
+			return castApi<"vibe-acp">({ ...base, cwd: options?.cwd, reasoning });
 		}
 		default:
 			throw new AIError.ConfigurationError(`Unhandled API in mapOptionsForApi: ${model.api}`);

@@ -30,6 +30,20 @@ The transport retains agy's conversation between model steps, including while om
 
 The bundled roster follows agy 1.5.9's model picker; availability still depends on the signed-in account. ACP supports model and thinking-level selection, but not caller-specified temperature, stop sequences or output-token caps. Token totals arrive at native turn end; intermediate steps report occupied context rather than invented per-step billing. Google's account-policy warning is shown before sign-in.
 
+## Mistral Vibe CLI
+
+`mistral-vibe-cli` runs Mistral's `vibe-acp` locally, so requests reach the Mistral API through the official Vibe client and bill against the Vibe plan.
+
+1. Install Vibe so `vibe-acp` is on `PATH`, for example with `uv tool install mistral-vibe`.
+2. Run `/login mistral-vibe-cli`, or set `MISTRAL_API_KEY` to a Vibe plan key.
+3. Select `mistral-vibe-cli/mistral-vibe-cli-latest`.
+
+omp starts `vibe-acp --legacy-harness` with a private, temporary `VIBE_HOME` and removes it when the process exits. Only the legacy harness applies omp's system prompt and limits the model to omp's tools. Vibe's default harness always adds its own shell and file tools. Vibe describes `--legacy-harness` as temporary, so this provider stops working when a Vibe release removes the flag.
+
+omp supplies its tools to Vibe as one MCP server through `nc` (netcat), which must be on `PATH`. Vibe names them `omp_<name>`. Tool execution and approvals stay with omp, and Vibe's telemetry, update checks, session files and project context stay off. Vibe keeps no conversation on disk, so a restarted process receives the transcript in a new session. A different model also restarts the process.
+
+Other Mistral model ids work as custom models under this provider. A failed model call keeps its HTTP status, so a `402` budget error or a `429` rate limit triggers `retry.fallbackChains`.
+
 ## Factory Droid
 
 The `factory-droid` provider uses Factory's Droid subscription gateway directly. No `droid` binary, daemon, or SDK subprocess is needed for login or inference.
