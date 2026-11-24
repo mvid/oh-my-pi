@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
@@ -207,6 +207,7 @@ class FakeAgy implements AgyTransport {
 
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => {
+	vi.restoreAllMocks();
 	for (const dispose of cleanup.splice(0).reverse()) await dispose();
 });
 
@@ -385,6 +386,58 @@ describe("AgyHost stateful steps", () => {
 		expect(state.host.hasPendingTurn).toBe(false);
 	});
 
+	it("combines active step time for the final bill and reports TTFT on each step", async () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		const state = await fixture();
+		const userMessage = user("read a.txt");
+		const first = step(state.host, [userMessage]);
+		const fake = await state.started.next();
+		const prompt = await fake.prompts.next();
+		now += 500;
+		fake.thought("Working.");
+		now += 1_000;
+		fake.text("Reading now.");
+		const output = fake.call();
+		await first.done;
+		expect(first.writer.output.ttft).toBe(500);
+		expect(first.writer.output.duration).toBeUndefined();
+		const payload = first.writer.output.providerPayload;
+		const group = payload?.type === "antigravityCli" ? payload.usageGroup : undefined;
+		expect(group).toBeDefined();
+
+		now += 10_000;
+		const second = step(state.host, [userMessage, first.writer.output, result(first.writer.output)]);
+		expect(await output).toEqual({ content: [{ type: "text", text: "actual file body" }], isError: false });
+		now += 2_000;
+		const nextOutput = fake.call("read", { path: "b.txt" });
+		await second.done;
+		expect(second.writer.output.ttft).toBe(2_000);
+		expect(second.writer.output.duration).toBeUndefined();
+		expect(second.writer.output.providerPayload).toMatchObject({ usageGroup: group });
+
+		now += 20_000;
+		const third = step(state.host, [
+			userMessage,
+			first.writer.output,
+			result(first.writer.output),
+			second.writer.output,
+			result(second.writer.output, "second body"),
+		]);
+		await nextOutput;
+		now += 750;
+		fake.text("Finished.");
+		now += 2_250;
+		prompt.response.resolve({
+			stopReason: "end_turn",
+			usage: { inputTokens: 10, outputTokens: 7, totalTokens: 17 },
+		});
+		await third.done;
+		expect(third.writer.output.ttft).toBe(750);
+		expect(third.writer.output.duration).toBe(6_500);
+		expect(third.writer.output.providerPayload).toMatchObject({ usageGroup: group });
+	});
+
 	it("accepts steering before returning the held tool result and ignores the old prompt end", async () => {
 		const state = await parked();
 		state.fake.autoSteer = false;
@@ -480,6 +533,8 @@ describe("AgyHost stateful steps", () => {
 	});
 
 	it("waits for confirmed cancellation before releasing a deadline-held MCP call or sending its late result", async () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
 		const state = await parked({ holdLimitMs: 20, cancelTimeoutMs: 300 });
 		state.fake.cancelMode = "hold";
 		let released = false;
@@ -489,6 +544,7 @@ describe("AgyHost stateful steps", () => {
 		state.clock.fire(20);
 		await state.fake.cancellations.next();
 		expect(released).toBe(false);
+		now += 10_000;
 		const next = step(state.host, [...state.messages, result(state.first.writer.output, "late actual body")]);
 		await Promise.resolve();
 		expect(state.fake.promptHistory).toHaveLength(1);
@@ -496,9 +552,13 @@ describe("AgyHost stateful steps", () => {
 		expect((await state.output).isError).toBe(true);
 		const late = await state.fake.prompts.next();
 		expect(textOf(late.request.prompt)).toContain("late actual body");
+		now += 1_500;
 		state.fake.text("Late result received.");
 		late.response.resolve({ stopReason: "end_turn" });
 		await next.done;
+		expect(next.writer.output.duration).toBe(1_500);
+		const payload = next.writer.output.providerPayload;
+		expect(payload?.type === "antigravityCli" ? payload.usageGroup : undefined).toBeUndefined();
 	});
 
 	it("kills a turn when cancellation is not acknowledged, then reseeds instead of resuming it", async () => {
@@ -943,6 +1003,16 @@ describe("AgyHost stateful steps", () => {
 			"done",
 		]);
 	});
+	it("reports elapsed time without inventing TTFT on a pre-token failure", () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		const writer = new StepWriter(model, new AssistantMessageEventStream());
+		now += 1_500;
+		writer.fail({ stopReason: "error", message: "connection closed", status: 500, id: 500 });
+		expect(writer.output.duration).toBe(1_500);
+		expect(writer.output.ttft).toBeUndefined();
+	});
+
 	it("rejects concurrent steps while the first request is still starting", async () => {
 		const state = await fixture();
 		const first = step(state.host, [user("first")]);
