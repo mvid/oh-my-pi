@@ -59,7 +59,10 @@ export async function startVibeTransport(options: AgyTransportOptions, settings:
 		bridge.close();
 		child?.kill("SIGKILL");
 		// Synchronous: a session closed during process exit never reaches an awaited removal.
-		rmSync(home, { recursive: true, force: true });
+		// A leftover temp directory must not interrupt the host's failure handling.
+		try {
+			rmSync(home, { recursive: true, force: true });
+		} catch {}
 	};
 	try {
 		await Bun.write(path.join(home, "config.toml"), vibeConfig(settings.model, bridge.port));
