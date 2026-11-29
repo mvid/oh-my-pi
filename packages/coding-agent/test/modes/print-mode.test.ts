@@ -50,4 +50,14 @@ describe("printableEvent", () => {
 		expect(terminal.type).toBe("agent_end");
 		expect(terminal.messages).toEqual([visible, visible]);
 	});
+
+	it("keeps the advisor supersession relation while stripping the replay payload", () => {
+		const event: AgentSessionEvent = {
+			type: "message_end",
+			message: { ...assistant, supersedesEntryId: "draft-entry" },
+		};
+		const printed = JSON.parse(JSON.stringify(printableEvent(event))) as { message: Record<string, unknown> };
+		expect(printed.message.supersedesEntryId).toBe("draft-entry");
+		expect(printed.message.providerPayload).toBeUndefined();
+	});
 });

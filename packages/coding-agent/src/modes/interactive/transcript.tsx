@@ -370,6 +370,19 @@ export class TranscriptPresenter {
 					}
 				});
 			});
+			if (options?.superseded) {
+				const { expanded, toggle } = cardExpansion(display.toolOutputExpanded);
+				return (
+					<section
+						head="Earlier answer superseded after advisor review"
+						collapsible
+						collapsed={() => !expanded()}
+						onToggle={toggle}
+					>
+						<AssistantMessageBlock model={model} />
+					</section>
+				);
+			}
 			return <AssistantMessageBlock model={model} />;
 		};
 		const block = this.#mount(factory, { before: options?.before });
