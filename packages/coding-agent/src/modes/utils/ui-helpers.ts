@@ -100,7 +100,10 @@ export type ReplayTarget = Pick<
 };
 
 /** What a history replay reads of a session context. */
-export type ReplayContext = Pick<SessionContext, "messages" | "cacheMissExplainedAt" | "nextCacheMissExplained"> & {
+export type ReplayContext = Pick<
+	SessionContext,
+	"messages" | "cacheMissExplainedAt" | "nextCacheMissExplained" | "supersededAt"
+> & {
 	/**
 	 * The messages are a later part of the session (a branch's tail, a sibling branch below its
 	 * fork): the run they open in may have started above them.
@@ -570,6 +573,7 @@ export class UiHelpers {
 				const timeline = splitAssistantMessageToolTimeline(message);
 				const assistant = ctx.presentAssistant(timeline.beforeTools, {
 					linkTargets: assistantMessageLinkTargets(message, linkTargets),
+					superseded: sessionContext.supersededAt?.[i],
 				});
 				ctx.transcriptBlocks.set(message, assistant.block);
 				const usage = message.usage;
