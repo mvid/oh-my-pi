@@ -7,9 +7,10 @@ import { ClientSideConnection, ndJsonStream, type SessionNotification } from "@o
 import { ProviderHttpError } from "../../error/classes";
 import { agyCredentialEnv } from "./credentials";
 
-/** agy ≥1.5.14 retries silently and ends a turn whose retries all failed with one "⚠ <error>" line. */
-export const FINAL_NOTICE = /^\s*⚠\uFE0F?[^\S\n]*([^\n]+?)\s*$/;
-const QUOTA_EXHAUSTED = /\bRESOURCE_EXHAUSTED\b|\bcode 429\b|\b[Qq]uota reached\b/;
+/** Terminal warning, optionally followed by agy's exhausted-retries line. */
+export const FINAL_NOTICE =
+	/^\s*⚠\uFE0F?[^\S\n]*([^\n]+?)[^\S\n]*(?:\n[^\S\n]*Output retries exhausted after \d+ attempts?)?\s*$/;
+export const QUOTA_EXHAUSTED = /\bRESOURCE_EXHAUSTED\b|\bcode 429\b|\b[Qq]uota reached\b/;
 
 /**
  * The quota detail of an agy notice matched by `notice`: a retry notice such as
