@@ -28,6 +28,7 @@ import {
 	LIVE_TRANSCRIPT_ENTRY_TYPE,
 	normalizeCustomMessagePayload,
 } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+import { bubbleEvent } from "@oh-my-pi/pi-tui/dispatch";
 import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
 import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
@@ -175,6 +176,13 @@ describe("UiHelpers superseded answers", () => {
 		expect(collapsed).toContain("corrected standalone answer");
 		expect(collapsed).toContain(formatNumber(draft.usage.input));
 		expect(collapsed).toContain(formatNumber(replacement.usage.input));
+
+		const fold = ctx.transcriptBlocks.get(draft)?.native()[0];
+		if (!fold) throw new Error("Missing superseded draft in the native transcript");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: false });
+		expect(text()).toContain("draft answer");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: true });
+		expect(text()).not.toContain("draft answer");
 
 		contextDisplay(ctx).toolOutputExpanded.set(true);
 		expect(text()).toContain("draft answer");

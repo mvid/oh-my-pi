@@ -150,7 +150,10 @@ describe("Print-mode exit status", () => {
 	it("never substitutes an earlier answer when no final-sync draft is pending", async () => {
 		const earlier = createAssistantMessage("previous request answer");
 		const failed = message({ stopReason: "error", errorMessage: "Request failed" });
-		const exitCode = await runPrintMode(mockSession([earlier, failed]).session, { mode: "text", messages: ["hello"] });
+		const exitCode = await runPrintMode(mockSession([earlier, failed]).session, {
+			mode: "text",
+			messages: ["hello"],
+		});
 		expect(stdout.join("")).toBe("");
 		expect(exitCode).toBe(1);
 	});
@@ -161,7 +164,9 @@ describe("Print-mode exit status", () => {
 			...createAssistantMessage("replacement answer"),
 			supersedesEntryId: "draft-entry",
 		};
-		expect(await runPrintMode(mockSession([draft, replacement]).session, { mode: "text", messages: ["hello"] })).toBe(0);
+		expect(await runPrintMode(mockSession([draft, replacement]).session, { mode: "text", messages: ["hello"] })).toBe(
+			0,
+		);
 		expect(stdout.join("")).toBe("replacement answer\n");
 	});
 });
