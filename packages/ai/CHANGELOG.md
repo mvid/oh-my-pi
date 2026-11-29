@@ -9,6 +9,7 @@
 
 - The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
 - Added `/usage` quota reporting for the `antigravity-cli` provider through the official `agy /usage` command. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
+- Added the `mistral-vibe-cli` provider, which runs Mistral's `vibe-acp` (legacy harness) so the Vibe plan serves requests through the official client while omp's system prompt and tools stay in control
 
 ### Fixed
 

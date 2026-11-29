@@ -10,6 +10,20 @@ This page covers how providers become available, how credentials are resolved, t
 
 `/usage` and `omp usage` report the account's Gemini, Claude, GPT, and Argon quota windows by running the official `agy` `/usage` command. The probe uses a temporary credential directory and does not start a model prompt.
 
+## Mistral Vibe CLI
+
+`mistral-vibe-cli` runs Mistral's `vibe-acp` locally, so requests reach the Mistral API through the official Vibe client and bill against the Vibe plan.
+
+1. Install Vibe so `vibe-acp` is on `PATH`, for example with `uv tool install mistral-vibe`.
+2. Run `/login mistral-vibe-cli`, or set `MISTRAL_API_KEY` to a Vibe plan key.
+3. Select `mistral-vibe-cli/mistral-vibe-cli-latest`.
+
+omp starts `vibe-acp --legacy-harness` with a private, temporary `VIBE_HOME` and removes it when the process exits. Only the legacy harness applies omp's system prompt and limits the model to omp's tools. Vibe's default harness always adds its own shell and file tools. Vibe describes `--legacy-harness` as temporary, so this provider stops working when a Vibe release removes the flag.
+
+omp supplies its tools to Vibe as one MCP server through `nc` (netcat), which must be on `PATH`. Vibe names them `omp_<name>`. Tool execution and approvals stay with omp, and Vibe's telemetry, update checks, session files and project context stay off. Vibe keeps no conversation on disk, so a restarted process receives the transcript in a new session. A different model also restarts the process.
+
+Other Mistral model ids work as custom models under this provider. A failed model call keeps its HTTP status, so a `402` budget error or a `429` rate limit triggers `retry.fallbackChains`.
+
 ## How `omp` decides a provider is available
 
 The model registry composes these sources:
