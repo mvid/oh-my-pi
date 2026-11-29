@@ -2270,6 +2270,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			? [...preloaded]
 			: await loadSlashCommands({ cwd: basePath, extensionRoots: this.session.effectiveExtensionRoots });
 		this.session.setSlashCommands(fileCommands);
+		this.#pendingSlashCommands = this.#buildPendingSlashCommands();
 		this.#rebuildSlashCommandAutocomplete(basePath);
 	}
 
