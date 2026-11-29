@@ -5,6 +5,7 @@
 ### Added
 
 - Tern can move the session from the folder in its composer bar: the directory picked there runs through `/move`
+- Added opt-in `settings.autoRestartOnUpdate` so persisted interactive sessions resume after a stable executable replacement, retaining unsaved editor text ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
@@ -16,6 +17,7 @@
 
 - On macOS, importing Antigravity CLI sessions while `agy` is not running keeps their titles and hides subagents, workflow agents, and side questions as agy does, instead of reading none of agy's conversation index ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
 - `omp mv` on a large session store finishes in seconds instead of minutes
+- Auto-restart waits while the executable is missing or its replacement is still changing. Binary builds replace the executable with an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ## [19.4.11] - 2026-12-10
 
