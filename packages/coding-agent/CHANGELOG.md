@@ -62,6 +62,7 @@
 - Added a `display.showZeroUsageMeters` setting to hide untouched supplemental model and tier quota meters from live usage reports ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - `/reload-plugins` re-imports extension modules and reports load failures without restarting the session. Extensions receive `session_shutdown` with `reason: "reload"` before the replacement starts. ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid))
 - Coding agents now use the declared compatibility posture. Undeclared projects and scopes default to `established`. Published and persisted contracts stay protected in every posture ([#15782](https://github.com/can1357/oh-my-pi/pull/15782) by [@mvid](https://github.com/mvid)).
+- Sessions that fell back after their model refused the content (for example `Refusal (cyber)`) now retry that model after a compaction, unless `retry.fallbackRevertPolicy` is `never` ([#14744](https://github.com/can1357/oh-my-pi/pull/14744) by [@mvid](https://github.com/mvid))
 
 ### Fixed
 
