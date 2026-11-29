@@ -65,7 +65,7 @@ async function fixture() {
 					newSession: async () => ({ sessionId }),
 					loadSession: async () => ({}),
 					closeSession: async () => ({}),
-					setSessionConfigOption: async () => ({}),
+					setSessionConfigOption: async () => ({ configOptions: [] }),
 					cancel: async () => cancelled.resolve(),
 					prompt: () => {
 						const response = Promise.withResolvers<PromptResponse>();
