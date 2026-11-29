@@ -5,6 +5,7 @@
 ### Added
 
 - Added Verda Inference provider: `/login verda` or `VERDA_INFERENCE_API_KEY`, with Kimi K3.1 Pro and DeepSeek V4.1 Flash 1017 ([#19496](https://github.com/can1357/oh-my-pi/pull/19496) by [@EzgiTastan](https://github.com/EzgiTastan))
+- Added quota-tier metadata for `antigravity-cli` so usage reports scope Gemini, Argon, and Claude/GPT limits to the matching model bucket. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
 
 ### Fixed
 
