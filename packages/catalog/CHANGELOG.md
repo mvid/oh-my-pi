@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added quota-tier metadata for `antigravity-cli` so usage reports scope Gemini, Argon, and Claude/GPT limits to the matching model bucket. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
+
 ### Fixed
 
 - Google AI Ultra sessions now keep up to 200 images per request and full 80-frame snapcompact archives at their measured 1,089-token per-image billing rate ([#22388](https://github.com/can1357/oh-my-pi/pull/22388) by [@will-bogusz](https://github.com/will-bogusz))
@@ -19,11 +23,6 @@
 - The `/login` menu now lists Google first, with Google AI Ultra sign-in ahead of Gemini API key setup.
 - Nano Banana 3 replaces Nano Banana Pro as the default Gemini image model, including for OpenCode Go’s `gemini-4-argon` and `gemini-4-argon-contributor` models.
 - Restored 2048-pixel snapcompact frames for Devin’s Gemini 4 Carbon and Hydrogen, matching other Gemini 4 models.
-- Added Verda Inference provider: `/login verda` or `VERDA_INFERENCE_API_KEY`, with Kimi K3.1 Pro and DeepSeek V4.1 Flash 1017 ([#19496](https://github.com/can1357/oh-my-pi/pull/19496) by [@EzgiTastan](https://github.com/EzgiTastan))
-- Added GLM-5.4 to the Zhipu Coding Plan with image input and 1M context, gave it the low/high/max thinking ladder on every host, and preferred it over GLM-5.3 for the `slow` role
-- Added `fetchOpenRouterChatModels()` and `OPENROUTER_BASE_URL` to `@oh-my-pi/pi-catalog/provider-models/openai-compat` for reading OpenRouter's tool-capable chat roster outside the `openrouter` provider.
-- `toolSchemaFlavor: "google"` rewrites OpenAI-compatible tool schemas into Gemini's dialect; GitHub Copilot Gemini models use it ([#20198](https://github.com/can1357/oh-my-pi/issues/20198))
-- Added quota-tier metadata for `antigravity-cli` so usage reports scope Gemini, Argon, and Claude/GPT limits to the matching model bucket. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
 
 ### Fixed
 
