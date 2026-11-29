@@ -1,7 +1,12 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
 import { titleTextFromSkillPrompt } from "./transcript/skill-title-input";
 import { diagnosticTranscriptMessage } from "./diagnostic-transcript";
-import { customMessageEntryMessage, isUserRequestEntry, supersededAnswerEntryIds, textContent } from "./transcript/transcript-entry";
+import {
+	customMessageEntryMessage,
+	isUserRequestEntry,
+	supersededAnswerEntryIds,
+	textContent,
+} from "./transcript/transcript-entry";
 import {
 	canReplayRemoteCompaction,
 	getAnthropicCompactionPayload,
