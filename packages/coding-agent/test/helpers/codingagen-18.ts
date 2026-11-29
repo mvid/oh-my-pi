@@ -148,7 +148,11 @@ export interface RenderedViewer {
 export function renderExportViewer(
 	entries: unknown[],
 	leafId: string,
-	{ subSessions, immediateTimers = false, search = "" }: { subSessions?: unknown; immediateTimers?: boolean; search?: string } = {},
+	{
+		subSessions,
+		immediateTimers = false,
+		search = "",
+	}: { subSessions?: unknown; immediateTimers?: boolean; search?: string } = {},
 ): RenderedViewer {
 	const { document, window } = parseHTML(templateHtml.replace("</body>", `${shellHtml}</body>`));
 	const header = {

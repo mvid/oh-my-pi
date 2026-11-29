@@ -2186,9 +2186,16 @@ export class SessionAdvisors {
 				// arming earlier would downgrade the next `advisor.immuneTurns` worth of
 				// real concerns/blockers to skip-idle-flush asides (#5628 review).
 				this.#recordAdvisorInterruptDelivered();
-				// An idle or terminal steer starts a continuation. A mid-turn steer only redirects live work.
+				// A steer into a run still working only redirects it; one delivered
+				// while idle or past a terminal boundary starts a continuation that
+				// revises the reviewed work. It supersedes every review of that work
+				// still running or queued, so none can re-raise what is being fixed;
+				// each advisor that lost one reviews at the continuation's end instead.
 				if (!this.#host.agent.state.isStreaming || this.#terminalUnwindActive) {
-					this.#beginAdvisorContinuation(lastPrimaryUserMessage(this.#host.agent.state.messages), producer);
+					this.#advisorContinuation = { userMessage: lastPrimaryUserMessage(this.#host.agent.state.messages) };
+					for (const advisor of this.#advisors) {
+						if (advisor.runtime.supersede(advisor === producer)) advisor.reviewOwed = true;
+					}
 				}
 				void this.#host
 					.sendCustomMessage(
@@ -2208,13 +2215,6 @@ export class SessionAdvisors {
 			details,
 			timestamp: Date.now(),
 		});
-	}
-
-	#beginAdvisorContinuation(userMessage: AgentMessage | undefined, producer?: ActiveAdvisor): void {
-		this.#advisorContinuation = { userMessage };
-		for (const advisor of this.#advisors) {
-			if (advisor.runtime.supersede(advisor === producer)) advisor.reviewOwed = true;
-		}
 	}
 
 	/** Idle ACP clients that defer agent-initiated turns cannot show a triggered continuation. */
@@ -2329,7 +2329,8 @@ export class SessionAdvisors {
 		run.consolidating = true;
 		run.pendingTarget = draftEntryId;
 		this.#recordAdvisorInterruptDelivered();
-		this.#beginAdvisorContinuation(run.userMessage);
+		// Let slow reviewers finish on the draft. Requeueing them on the replacement would inherit their strict waits.
+		this.#advisorContinuation = { userMessage: run.userMessage };
 		const content = prompt.render(finalAnswerReplacementTemplate, {
 			advice: formatAdvisorBatchContent(notes, { currentTurn: this.#advisorPrimaryTurnsCompleted }),
 		});

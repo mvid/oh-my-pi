@@ -17,6 +17,7 @@ import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
 import type { SessionContext, StrippedToolCallsMarker } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+import { bubbleEvent } from "@oh-my-pi/pi-tui/dispatch";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { formatNumber, TempDir } from "@oh-my-pi/pi-utils";
 import { ZERO_USAGE } from "../../helpers/agent-session-9";
@@ -159,6 +160,13 @@ describe("UiHelpers superseded answers", () => {
 		expect(collapsed).toContain("corrected standalone answer");
 		expect(collapsed).toContain(formatNumber(draft.usage.input));
 		expect(collapsed).toContain(formatNumber(replacement.usage.input));
+
+		const fold = ctx.transcriptBlocks.get(draft)?.native()[0];
+		if (!fold) throw new Error("Missing superseded draft in the native transcript");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: false });
+		expect(text()).toContain("draft answer");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: true });
+		expect(text()).not.toContain("draft answer");
 
 		contextDisplay(ctx).toolOutputExpanded.set(true);
 		expect(text()).toContain("draft answer");
