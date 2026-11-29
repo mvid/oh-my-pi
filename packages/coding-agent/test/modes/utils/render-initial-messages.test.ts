@@ -23,17 +23,16 @@ import type {
 	ExtensionUIContext,
 } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
 import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import type { ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { cfgDisplayShowTokenUsage, type ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
 import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
 import type { SessionContext, StrippedToolCallsMarker } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
 import { normalizeCustomMessagePayload } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+import { bubbleEvent } from "@oh-my-pi/pi-tui/dispatch";
 import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { formatNumber, TempDir } from "@oh-my-pi/pi-utils";
 import { contextDisplay, createInteractiveModeContext, renderTranscript } from "../../helpers/interactive-mode-context";
-import { cfgDisplayShowTokenUsage } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { formatNumber } from "@oh-my-pi/pi-utils";
 
 const restoreTheme = currentTheme();
 
@@ -177,6 +176,13 @@ describe("UiHelpers superseded answers", () => {
 		expect(collapsed).toContain("corrected standalone answer");
 		expect(collapsed).toContain(formatNumber(draft.usage.input));
 		expect(collapsed).toContain(formatNumber(replacement.usage.input));
+
+		const fold = ctx.transcriptBlocks.get(draft)?.native()[0];
+		if (!fold) throw new Error("Missing superseded draft in the native transcript");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: false });
+		expect(text()).toContain("draft answer");
+		bubbleEvent([fold], { type: "toggle", key: "", collapsed: true });
+		expect(text()).not.toContain("draft answer");
 
 		contextDisplay(ctx).toolOutputExpanded.set(true);
 		expect(text()).toContain("draft answer");

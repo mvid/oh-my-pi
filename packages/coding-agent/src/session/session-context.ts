@@ -1,9 +1,5 @@
 import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import {
-	customMessageEntryMessage,
-	isUserRequestEntry,
-	supersededAnswerEntryIds,
-} from "./transcript/transcript-entry";
+import { customMessageEntryMessage, isUserRequestEntry, supersededAnswerEntryIds } from "./transcript/transcript-entry";
 import {
 	canReplayRemoteCompaction,
 	getAnthropicCompactionPayload,
