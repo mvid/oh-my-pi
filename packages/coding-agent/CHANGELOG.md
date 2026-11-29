@@ -21,6 +21,7 @@
 - Added a blocked fast-mode status for provider refusals and ineligible accounts, with `/fast status` reporting the same state ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added Anthropic priority entitlement to usage reports so automatic fast mode skips known-ineligible accounts ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added OpenAI priority downgrade detection without treating Codex service-tier echoes as served-tier evidence ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
+- Added opt-in `settings.autoRestartOnUpdate` so persisted interactive sessions resume after a stable executable replacement, retaining unsaved editor text ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
@@ -34,6 +35,7 @@
 
 ### Fixed
 
+- Auto-restart waits while the executable is missing or its replacement is still changing. Binary builds replace the executable with an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 - LiteLLM providers in `models.yml` now offer exactly the reasoning levels their deployments declare in `model_info.reasoning_effort_levels`, and a declared `none` turns thinking off ([#11353](https://github.com/can1357/oh-my-pi/issues/11353))
 - In Tern, Copy message on a sent prompt copies its images too: pasted into another omp composer, they attach again instead of leaving `[Image #1, …]` markers.
 - Service logs (`o2ctl services logs`, `read proc://<name>`, `omp ps logs`), `notify` lines and `ready.log` matches now read a line the service redrew in place (progress bars, spinners) once, in its last state, instead of piling every redraw and escape sequence onto one line.
