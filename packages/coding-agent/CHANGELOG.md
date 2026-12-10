@@ -36,6 +36,11 @@
 - Added `tui.tmuxWindowName` (default off) to name the tmux window after the active session without its title card. Omp restores the original name and `automatic-rename` setting on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 - Added `tui.tmuxWindowNameColor` to tint the session's tmux status entry with its accent color, restoring the window's prior styles on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 - Added opt-in `eval.speculation.enabled` to start literal JavaScript `completion()` calls before eval runs. Unused requests may incur charges. Set `eval.speculation.maxPerTurn` to cap launches ([#15773](https://github.com/can1357/oh-my-pi/pull/15773) by [@mvid](https://github.com/mvid))
+### Added
+
+- Agent frontmatter `restrictTools` limits subagents to their listed built-ins and the `yield` tool for structured runs ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+- Eval `agent()` accepts a wall-clock timeout in seconds. Handles report the served model and its catalog family when available ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+- `omp --agent-bridge-contract` prints versioned eval agent capabilities as JSON for extension compatibility checks ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
