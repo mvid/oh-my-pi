@@ -13,6 +13,7 @@ import {
 	type SessionConfigOption,
 	type SessionNotification,
 } from "@oh-my-pi/pi-utils/acp";
+import { ProviderResponseError } from "../../error/provider";
 import type {
 	AntigravityCliCheckpoint,
 	Context,
@@ -27,6 +28,7 @@ import { type JsonSchemaValidationResult, validateJsonSchemaValue } from "../../
 import {
 	type AgyAcpProcess,
 	FINAL_NOTICE,
+	QUOTA_EXHAUSTED,
 	quotaNotice,
 	rateLimitError,
 	spawnAgyAcp,
@@ -64,8 +66,11 @@ const IDLE_STOP_MS = 10 * 60_000;
 const MCP_TOOL_NAME = /\bmcp_ide-tools_(\S+)/;
 // agy <1.5.14 streams its own retry attempts as a line of agent text; anchored so prose mentioning an API error stays text.
 const RETRY_NOTICE = /(?:^|\n)[^\S\n]*(?:⚠\uFE0F?[^\S\n]*)?API error \(attempt \d+\):[^\S\n]*([^\n]+)/;
-// A trailing warning line, withheld until the turn either continues or ends on it.
-const TRAILING_WARNING = /(?<=^|\n)[^\S\n]*⚠[^\n]*\s*$/;
+// A trailing warning line (group 1: the line after it), withheld until the turn either continues or ends on it.
+const TRAILING_WARNING = /(?<=^|\n)[^\S\n]*⚠[^\n]*(?:\n([^\n]*))?\s*$/;
+const RETRIES_EXHAUSTED_LINE = "Output retries exhausted after N attempts";
+const EXECUTOR_ERROR = /^agent executor error:/;
+const CONTENT_BLOCKED = /blocked by content safety filters/i;
 const NOTICE_MARK = /^[^\S\n]*(?:⚠\uFE0F?[^\S\n]*)?/;
 const NOTICE_HEAD = "API error (attempt ";
 const NOTICE_ATTEMPT = /^\d*$|^\d+\)(?::.*)?$/;
@@ -860,7 +865,13 @@ export class AgyHost implements ProviderSessionState {
 		}
 		const lineStart = text.lastIndexOf("\n") + 1;
 		const retryStart = mayBecomeRetryNotice(text.slice(lineStart)) ? lineStart : text.length;
-		const visible = text.slice(0, Math.min(retryStart, TRAILING_WARNING.exec(text)?.index ?? text.length));
+		const warning = TRAILING_WARNING.exec(text);
+		// The line after a warning may still become agy's "Output retries exhausted" line.
+		const warningStart =
+			warning && RETRIES_EXHAUSTED_LINE.startsWith((warning[1] ?? "").trim().replace(/\d+/, "N"))
+				? warning.index
+				: text.length;
+		const visible = text.slice(0, Math.min(retryStart, warningStart));
 		if (visible.length < text.length) this.#held = { kind, text: text.slice(visible.length) };
 		if (visible) emit(writer, kind, visible);
 	}
@@ -894,9 +905,18 @@ export class AgyHost implements ProviderSessionState {
 			return;
 		}
 		const writer = step.writer;
-		const exhausted = this.#held && quotaNotice(FINAL_NOTICE, this.#held.text);
-		if (exhausted) {
-			this.#fail(rateLimitError(exhausted));
+		const notice = this.#held ? FINAL_NOTICE.exec(this.#held.text)?.[1] : undefined;
+		if (notice && QUOTA_EXHAUSTED.test(notice)) {
+			this.#fail(rateLimitError(notice));
+			return;
+		}
+		if (notice && EXECUTOR_ERROR.test(notice)) {
+			// A content filter block is a classifier refusal, so retry recovery walks the fallback chain.
+			const blocked = CONTENT_BLOCKED.test(notice);
+			if (blocked) writer.output.stopDetails = { type: "refusal", explanation: notice };
+			this.#fail(
+				new ProviderResponseError(`Antigravity CLI ${notice}`, { kind: blocked ? "content-blocked" : "output" }),
+			);
 			return;
 		}
 		this.#releaseHeld(writer);
