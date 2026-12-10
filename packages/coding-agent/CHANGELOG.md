@@ -21,6 +21,9 @@
 - Added a blocked fast-mode status for provider refusals and ineligible accounts, with `/fast status` reporting the same state ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added Anthropic priority entitlement to usage reports so automatic fast mode skips known-ineligible accounts ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added OpenAI priority downgrade detection without treating Codex service-tier echoes as served-tier evidence ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
+### Added
+
+- Added opt-in `settings.autoRestartOnUpdate` so persisted interactive sessions resume after a stable executable replacement, retaining unsaved editor text ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
@@ -29,6 +32,7 @@
 ### Fixed
 
 - On macOS, importing Antigravity CLI sessions while `agy` is not running keeps their titles and hides subagents, workflow agents, and side questions as agy does, instead of reading none of agy's conversation index ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
+- Auto-restart waits while the executable is missing or its replacement is still changing. Binary builds replace the executable with an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ## [19.4.11] - 2026-12-10
 
