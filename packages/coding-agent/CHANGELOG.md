@@ -41,6 +41,9 @@
 - Agent frontmatter `restrictTools` limits subagents to their listed built-ins and the `yield` tool for structured runs ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 - Eval `agent()` accepts a wall-clock timeout in seconds. Handles report the served model and its catalog family when available ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 - `omp --agent-bridge-contract` prints versioned eval agent capabilities as JSON for extension compatibility checks ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+### Added
+
+- Added `advisor.finalSync` (off by default). The main agent waits up to 30 seconds for final advisor reviews. Advice at or above `advisor.continueSeverity` can trigger one replacement that collapses the draft in the transcript and HTML export. Both answers and their usage stay in history.
 
 ### Changed
 
@@ -64,6 +67,7 @@
 
 - On macOS, importing Antigravity CLI sessions while `agy` is not running keeps their titles and hides subagents, workflow agents, and side questions as agy does, instead of reading none of agy's conversation index ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
 - Auto-restart waits while the executable is missing or its replacement is still changing. Binary builds replace the executable with an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
+- Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
 
 ## [19.4.11] - 2026-12-10
 

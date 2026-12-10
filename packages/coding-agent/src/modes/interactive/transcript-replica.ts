@@ -15,6 +15,7 @@ import { getAssistantMessageLinkTargets } from "../../session/transcript/link-ta
 import { ServedModelTracker } from "../../session/transcript/served-model-marker";
 import {
 	isUserTurnEntry,
+	supersededAnswerEntryIds,
 	type TranscriptEntryLike,
 	transcriptEntryMessage,
 } from "../../session/transcript/transcript-entry";
@@ -129,7 +130,12 @@ export class TranscriptReplica {
 			const message = transcriptEntryMessage(entry);
 			if (message) replayed.push({ entry, message });
 		}
-		const steps = host.replaySteps(target, { messages: replayed.map(item => item.message), clipped });
+		const superseded = supersededAnswerEntryIds(entries);
+		const steps = host.replaySteps(target, {
+			messages: replayed.map(item => item.message),
+			supersededAt: superseded.size > 0 ? replayed.map(item => superseded.has(item.entry.id)) : undefined,
+			clipped,
+		});
 		const turns: MutableTurn[] = [];
 		const seen = new Set<TranscriptBlock>();
 		for (const { entry, message } of replayed) {
