@@ -5960,11 +5960,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				this.tokenRate.push(delta.delta, delta.type);
 			}
 		} else if (event.type === "message_end" && event.message.role === "assistant") {
-			const assistant = event.message as AssistantMessage;
-			this.tokenRate.end(
-				assistant.usage.output,
-				assistant.duration !== undefined ? assistant.timestamp + assistant.duration : undefined,
-			);
+			this.tokenRate.endMessage(event.message);
 		}
 
 		return interruptedThinkingMessage;
