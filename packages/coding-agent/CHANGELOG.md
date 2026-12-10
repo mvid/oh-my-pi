@@ -51,6 +51,7 @@
 - In Tern, what you type after `@` stays in your message. The `@` list reads upward from the scope bar, best match at the bottom, ↑ moves up through it, and the bar completes what you typed with the highlighted match.
 - Added a `display.showUsageModels` setting (default `true`) that opts out of the "Models with usage data" list in `/usage`, for users who only want the quota bars ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Added a `display.showZeroUsageMeters` setting to hide untouched supplemental model and tier quota meters from live usage reports ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
+- `/reload-plugins` re-imports extension modules and reports load failures without restarting the session. Extensions receive `session_shutdown` with `reason: "reload"` before the replacement starts. ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid))
 
 ### Fixed
 
