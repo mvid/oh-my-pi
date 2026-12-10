@@ -64,6 +64,7 @@
 - `omp mv` on a large session store finishes in seconds instead of minutes
 - Auto-restart waits while the executable is missing or its replacement is still changing. Binary builds replace the executable with an atomic rename ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 - Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
+- Fixed inflated tok/s for Antigravity CLI turns that use tools.
 
 ## [19.4.11] - 2026-12-10
 
