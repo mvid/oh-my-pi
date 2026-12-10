@@ -79,6 +79,7 @@ function counterKey(group: string): string {
 
 function toLimit(row: AgyUsageRow, params: UsageFetchParams): UsageLimit {
 	const window = usageWindow(row.window);
+	const tier = counterKey(row.group);
 	const usedFraction = 1 - row.remainingFraction;
 	const amount = buildUsageAmount({
 		used: usedFraction * 100,
@@ -88,10 +89,11 @@ function toLimit(row: AgyUsageRow, params: UsageFetchParams): UsageLimit {
 		unit: "percent",
 	});
 	return {
-		id: `${PROVIDER}:${counterKey(row.group)}:${window.id}`,
+		id: `${PROVIDER}:${tier}:${window.id}`,
 		label: row.group,
 		scope: {
 			provider: PROVIDER,
+			tier,
 			...(params.credential.accountId ? { accountId: params.credential.accountId } : {}),
 			windowId: window.id,
 		},
@@ -101,7 +103,7 @@ function toLimit(row: AgyUsageRow, params: UsageFetchParams): UsageLimit {
 	};
 }
 
-function buildReport(params: UsageFetchParams, rows: AgyUsageRow[]): UsageReport {
+export function buildAgyUsageReport(params: UsageFetchParams, rows: AgyUsageRow[]): UsageReport {
 	const limits = rows.map(row => toLimit(row, params));
 	limits.sort((a, b) => (a.amount.remainingFraction ?? 1) - (b.amount.remainingFraction ?? 1));
 	return {
@@ -215,7 +217,7 @@ export async function fetchAgyUsage(params: UsageFetchParams, ctx: UsageFetchCon
 			ctx.logger?.warn("Antigravity CLI usage probe returned no quota rows");
 			return null;
 		}
-		return buildReport(params, rows);
+		return buildAgyUsageReport(params, rows);
 	} catch (error) {
 		ctx.logger?.warn("Antigravity CLI usage probe failed", {
 			error: error instanceof Error ? error.message : String(error),
@@ -228,7 +230,7 @@ export async function fetchAgyUsage(params: UsageFetchParams, ctx: UsageFetchCon
 
 export const antigravityCliUsageProvider: UsageProvider = {
 	id: PROVIDER,
-	cacheVersion: 1,
+	cacheVersion: 2,
 	fetchUsage: fetchAgyUsage,
 	supports: params =>
 		params.provider === PROVIDER &&

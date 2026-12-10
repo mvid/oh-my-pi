@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
 import { AuthStorage, type OAuthAccountIdentity, type UsageReport } from "@oh-my-pi/pi-ai";
+import { buildAgyUsageReport, parseAgyUsage } from "@oh-my-pi/pi-ai/usage/antigravity-cli";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { CommandController, renderUsageReports } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
 import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
@@ -11,6 +12,7 @@ import { type JSXNode, type KeyEvent, signal, type UiNode } from "@oh-my-pi/pi-t
 import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
 import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { buildProviderCards } from "../../../src/ui/overlays/panels/usage-dashboard-model";
 import { printRows } from "../../../src/ui/print-rows";
 import { Overlays } from "../../../src/ui/shell/overlays";
 import { initTheme } from "../../../src/ui/theme/service";
@@ -37,6 +39,22 @@ const codexWorkspaces = (fields: (id: string, index: number) => Partial<UsageRep
 		limits: [],
 		...fields(id, index),
 	}));
+
+it("keeps Gemini quota available when the Antigravity Claude/GPT weekly quota is exhausted", () => {
+	const rows = parseAgyUsage(
+		[
+			"Gemini Models\tWeekly Limit Remaining\t86%",
+			"Gemini Models\tFive Hour Limit Remaining\t95%",
+			"Claude and GPT models\tWeekly Limit Remaining\t0%",
+			"Claude and GPT models\tFive Hour Limit Remaining\t65%",
+		].join("\n"),
+	);
+	const report = buildAgyUsageReport({ provider: "antigravity-cli", credential: { type: "oauth" } }, rows);
+	const [card] = buildProviderCards([report], report.fetchedAt);
+	const fiveHour = card!.windows.filter(row => row.windowTag === "5h");
+	expect(fiveHour.find(row => row.label.startsWith("Gemini Models"))?.fraction).toBeCloseTo(0.05);
+	expect(fiveHour.find(row => row.label.startsWith("Claude and GPT models"))?.status).toBe("exhausted");
+});
 
 describe("renderUsageReports content", () => {
 	it("reports no free quota on windows an account's exhausted longer window strands (#20085)", () => {
