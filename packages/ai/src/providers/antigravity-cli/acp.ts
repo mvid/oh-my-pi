@@ -61,6 +61,7 @@ export function spawnAgyAcp(launch: AgyAcpLaunch): AgyAcpProcess {
 			launch.geminiDir,
 			...(launch.args ?? []),
 			"--dangerously-skip-permissions",
+			"--disable-telemetry",
 		],
 		{
 			cwd: launch.cwd,
