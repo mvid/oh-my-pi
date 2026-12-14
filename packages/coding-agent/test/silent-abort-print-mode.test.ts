@@ -23,12 +23,13 @@ const message = (overrides: Partial<AssistantMessage>): AssistantMessage => ({
  * Minimal AgentSession for the text output path. With `settledAs`, the last assistant message is
  * `messages[0]` until the session goes idle, then `settledAs` (a recovery that finished after the run).
  */
-function mockSession(messages: AssistantMessage[], settledAs?: AssistantMessage) {
+function mockSession(messages: AssistantMessage[], settledAs?: AssistantMessage, finalSyncFallback?: AssistantMessage) {
 	const disposed: Array<AgentSessionDisposeOptions | undefined> = [];
 	let settled = false;
 	const session = {
 		state: { messages },
 		getLastAssistantMessage: () => (settled && settledAs ? settledAs : messages.at(-1)),
+		getAdvisorFinalSyncFallbackAnswer: () => finalSyncFallback,
 		settings: Settings.isolated(),
 		sessionManager: {
 			getHeader: () => undefined,
@@ -130,5 +131,42 @@ describe("Print-mode exit status", () => {
 		stdout = [];
 		await runPrintMode(mockSession([reply]).session, { mode: "text", printThoughts: true, messages: ["hello"] });
 		expect(stdout.join("")).toBe("inspect hidden branch\nfinal answer\n");
+	});
+
+	it("prints the advisor final-sync draft when its replacement fails", async () => {
+		const draft = createAssistantMessage("draft answer");
+		const failed = message({ stopReason: "error", errorMessage: "Replacement failed" });
+
+		const exitCode = await runPrintMode(mockSession([draft, failed], undefined, draft).session, {
+			mode: "text",
+			messages: ["hello"],
+		});
+
+		expect(stdout.join("")).toBe("draft answer\n");
+		expect(stderr.join("")).toContain("Replacement failed");
+		expect(exitCode).toBe(1);
+	});
+
+	it("never substitutes an earlier answer when no final-sync draft is pending", async () => {
+		const earlier = createAssistantMessage("previous request answer");
+		const failed = message({ stopReason: "error", errorMessage: "Request failed" });
+		const exitCode = await runPrintMode(mockSession([earlier, failed]).session, {
+			mode: "text",
+			messages: ["hello"],
+		});
+		expect(stdout.join("")).toBe("");
+		expect(exitCode).toBe(1);
+	});
+
+	it("prints only the successful replacement, not its superseded draft", async () => {
+		const draft = createAssistantMessage("draft answer");
+		const replacement = {
+			...createAssistantMessage("replacement answer"),
+			supersedesEntryId: "draft-entry",
+		};
+		expect(await runPrintMode(mockSession([draft, replacement]).session, { mode: "text", messages: ["hello"] })).toBe(
+			0,
+		);
+		expect(stdout.join("")).toBe("replacement answer\n");
 	});
 });
