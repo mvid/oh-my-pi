@@ -12,7 +12,7 @@ import { legacyTextToRichText } from "@oh-my-pi/pi-coding-agent/atoms/legacy";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionActions, ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
 import { ExtensionUiController } from "@oh-my-pi/pi-coding-agent/modes/controllers/extension-ui-controller";
-import { cfgDisplayShowTokenUsage, type ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
+import { cfgDisplayUsageEnabled, type ToolActivityMode } from "@oh-my-pi/pi-coding-agent/modes/settings";
 import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
 import type { SessionContext, StrippedToolCallsMarker } from "@oh-my-pi/pi-coding-agent/session/session-context";
 import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
@@ -148,7 +148,7 @@ describe("UiHelpers superseded answers", () => {
 		});
 		const transcript = transcriptWith([draft, replacement]);
 		const { ctx, text } = makeRenderCtx(transcript);
-		cfgDisplayShowTokenUsage.set(ctx.settings, true);
+		cfgDisplayUsageEnabled.set(ctx.settings, true);
 		ctx.renderSessionContext(transcript);
 		expect(text()).toContain("draft answer");
 		ctx.shell.transcript.retain(new Set());
