@@ -9,6 +9,7 @@
 ### Changed
 
 - The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
+- Added `/usage` quota reporting for the `antigravity-cli` provider through the official `agy /usage` command. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
 
 ### Fixed
 
@@ -72,6 +73,8 @@
 ### Removed
 
 - Anthropic subscription replies no longer continue automatically after a server pause or when an output or time limit is reached. The partial reply is returned instead.
+- Fixed `/usage` showing 0% Gemini quota remaining when Antigravity CLI exhausted its separate Claude/GPT quota.
+- On macOS, resuming, forking, rewinding, or running `/btw` on an Antigravity CLI conversation whose `agy` process has exited now restores the saved conversation instead of replaying the whole transcript, which failed outright once the transcript passed the replay size limit ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
 
 ## [19.4.10] - 2026-12-09
 

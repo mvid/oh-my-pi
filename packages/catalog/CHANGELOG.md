@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ## [19.6.1] - 2026-12-14
+### Added
+
+- Added quota-tier metadata for `antigravity-cli` so usage reports scope Gemini, Argon, and Claude/GPT limits to the matching model bucket. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
 
 ### Fixed
 
