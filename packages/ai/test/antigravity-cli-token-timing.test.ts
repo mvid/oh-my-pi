@@ -46,7 +46,7 @@ async function fixture() {
 	let options: AgyTransportOptions;
 	let nextPrompt = Promise.withResolvers<PromiseWithResolvers<PromptResponse>>();
 	const exited = Promise.withResolvers<number>();
-	const host = new AgyHost(dir, {
+	const host = new AgyHost({
 		holdLimitMs: 20,
 		schedule: (delay, callback) => {
 			if (delay === 20) expire = callback;
@@ -105,7 +105,7 @@ async function fixture() {
 		},
 		step(messages: Message[]) {
 			const writer = new StepWriter(model, new AssistantMessageEventStream());
-			return { output: writer.output, done: host.step(model, { messages, tools }, {}, writer) };
+			return { output: writer.output, done: host.step(model, { messages, tools }, { geminiDir: dir }, writer) };
 		},
 		text: (text: string, thinking = false) =>
 			update({
