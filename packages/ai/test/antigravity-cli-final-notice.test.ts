@@ -28,7 +28,7 @@ async function turn(chunks: string[]) {
 	const abort = new AbortController();
 	const exit = Promise.withResolvers<number>();
 	let transport: AgyTransportOptions | undefined;
-	const host = new AgyHost(dir, {
+	const host = new AgyHost({
 		startTransport: async options => {
 			transport = options;
 			return {
@@ -60,7 +60,7 @@ async function turn(chunks: string[]) {
 	});
 	const writer = new StepWriter(model, new AssistantMessageEventStream());
 	const error: unknown = await host
-		.step(model, { messages: [{ role: "user", content: "hello", timestamp: 0 }] }, {}, writer)
+		.step(model, { messages: [{ role: "user", content: "hello", timestamp: 0 }] }, { geminiDir: dir }, writer)
 		.then(
 			() => undefined,
 			cause => cause,
