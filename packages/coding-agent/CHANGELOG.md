@@ -292,6 +292,9 @@
 - Added `tui.tmuxWindowName` (default off) to name the tmux window after the active session without its title card. Omp restores the original name and `automatic-rename` setting on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 - Added `tui.tmuxWindowNameColor` to tint the session's tmux status entry with its accent color, restoring the window's prior styles on exit ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 - Added opt-in `eval.speculation.enabled` to start literal JavaScript `completion()` calls before eval runs. Unused requests may incur charges. Set `eval.speculation.maxPerTurn` to cap launches ([#15773](https://github.com/can1357/oh-my-pi/pull/15773) by [@mvid](https://github.com/mvid))
+- Agent frontmatter `restrictTools` limits subagents to their listed built-ins and the `yield` tool for structured runs ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+- Eval `agent()` accepts a wall-clock timeout in seconds. Handles report the served model and its catalog family when available ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
+- `omp --agent-bridge-contract` prints versioned eval agent capabilities as JSON for extension compatibility checks ([#15776](https://github.com/can1357/oh-my-pi/pull/15776) by [@mvid](https://github.com/mvid)).
 
 ### Changed
 
@@ -326,6 +329,9 @@
 - `omp mv` moves a folder to another filesystem (e.g. from `/tmp` to a separate volume) by copying it there and deleting the original, instead of refusing
 - The install scripts and the automatic WebKit install accept a release only when its signed build manifest verifies against Stencil's release key, taking the download's checksum from it; the install scripts now need `openssl` on macOS and Linux ([#22419](https://github.com/can1357/oh-my-pi/pull/22419) by [@H4vC](https://github.com/H4vC))
 - `/reload-plugins` re-imports extension modules and reports load failures without restarting the session. Extensions receive `session_shutdown` with `reason: "reload"` before the replacement starts. ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid))
+- `/move` in a session with no messages yet moves without a word: no "Moved to" line and no notice in the transcript, as if the session had started there
+- `omp mv` moves a folder to another filesystem (e.g. from `/tmp` to a separate volume) by copying it there and deleting the original, instead of refusing
+- The install scripts and the automatic WebKit install accept a release only when its signed build manifest verifies against Stencil's release key, taking the download's checksum from it; the install scripts now need `openssl` on macOS and Linux ([#22419](https://github.com/can1357/oh-my-pi/pull/22419) by [@H4vC](https://github.com/H4vC))
 
 ### Fixed
 
