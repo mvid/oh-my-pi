@@ -23,6 +23,9 @@
 ### Fixed
 
 - Antigravity CLI steps now report time to first token. Turn duration and tok/s cover all steps and exclude time spent running tools.
+### Fixed
+
+- Antigravity CLI now reports terminal executor failures as errors. Content safety blocks count as refusals and trigger the fallback chain.
 
 ## [19.8.8] - 2026-12-21
 
