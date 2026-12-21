@@ -20,6 +20,9 @@
 ### Fixed
 
 - Fixed `/usage` showing 0% Gemini quota remaining when Antigravity CLI exhausted its separate Claude/GPT quota.
+### Fixed
+
+- Antigravity CLI steps now report time to first token. Turn duration and tok/s cover all steps and exclude time spent running tools.
 
 ## [19.8.8] - 2026-12-21
 

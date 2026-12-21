@@ -39,6 +39,9 @@
 ### Fixed
 
 - Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
+### Fixed
+
+- Fixed inflated tok/s for Antigravity CLI turns that use tools.
 
 ## [19.8.8] - 2026-12-21
 
