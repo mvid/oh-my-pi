@@ -34,6 +34,11 @@
 ### Changed
 
 - Sessions that fell back after their model refused the content (for example `Refusal (cyber)`) now retry that model after a compaction, unless `retry.fallbackRevertPolicy` is `never` ([#14744](https://github.com/can1357/oh-my-pi/pull/14744) by [@mvid](https://github.com/mvid))
+- Added `advisor.finalSync` (off by default). The main agent waits up to 30 seconds for final advisor reviews. Advice at or above `advisor.continueSeverity` can trigger one replacement that collapses the draft in the transcript and HTML export. Both answers and their usage stay in history.
+
+### Fixed
+
+- Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
 
 ## [19.8.8] - 2026-12-21
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Provider requests omit the display-only `supersedesEntryId` from assistant messages
+
 ## [19.8.8] - 2026-12-21
 
 ### Fixed
