@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Antigravity CLI now reports terminal executor failures as errors. Content safety blocks count as refusals and trigger the fallback chain.
+
 ## [19.8.8] - 2026-12-21
 
 ### Fixed
@@ -220,8 +224,6 @@
 ### Removed
 
 - Anthropic subscription replies no longer continue automatically after a server pause or when an output or time limit is reached. The partial reply is returned instead.
-- On macOS, resuming, forking, rewinding, or running `/btw` on an Antigravity CLI conversation whose `agy` process has exited now restores the saved conversation instead of replaying the whole transcript, which failed outright once the transcript passed the replay size limit ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
-- Antigravity CLI now reports terminal executor failures as errors. Content safety blocks count as refusals and trigger the fallback chain.
 
 ## [19.4.10] - 2026-12-09
 
