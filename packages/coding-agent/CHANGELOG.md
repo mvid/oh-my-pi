@@ -13,6 +13,10 @@
 
 - Sessions that follow the default model adopt role changes without replacing explicit or restored selections ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid)).
 - Tool approval checks pick up saved policy changes before dispatch ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid)).
+- Use `/panel` to compare read-only responses from different model families or named personas ([#7750](https://github.com/can1357/oh-my-pi/pull/7750) by [@mvid](https://github.com/mvid)).
+- Panel members can list fallback candidates in preference order ([#7750](https://github.com/can1357/oh-my-pi/pull/7750) by [@mvid](https://github.com/mvid)).
+- Set `minFamilies` to stop a panel from running with too few model families ([#7750](https://github.com/can1357/oh-my-pi/pull/7750) by [@mvid](https://github.com/mvid)).
+- Outside the TUI, review the lineup and pass its `lineupHash` to `/panel --confirm` before dispatch ([#7750](https://github.com/can1357/oh-my-pi/pull/7750) by [@mvid](https://github.com/mvid)).
 
 ## [19.8.8] - 2026-12-21
 
