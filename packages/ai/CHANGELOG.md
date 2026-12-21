@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
+
 ## [19.8.8] - 2026-12-21
 
 ### Fixed
@@ -157,9 +161,6 @@
 - Reduced prompt-cache invalidations on models that require a thinking block on every turn, such as DeepSeek through an Anthropic-compatible endpoint, by preserving the placeholder for turns without reasoning.
 
 ## [19.6.1] - 2026-12-14
-### Added
-
-- Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
 
 ### Fixed
 

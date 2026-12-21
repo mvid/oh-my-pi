@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added `advisor.finalSync` (off by default). The main agent waits up to 30 seconds for final advisor reviews. Advice at or above `advisor.continueSeverity` can trigger one replacement that collapses the draft in the transcript and HTML export. Both answers and their usage stay in history.
+
+### Fixed
+
+- Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
+
 ## [19.8.8] - 2026-12-21
 
 ### Fixed
@@ -464,8 +472,6 @@
 - Click a pasted-text label in a sent Tern message to open the full text in the editor.
 - Enable `wait.watchdog: true` to interrupt long waits when a background job or subagent goes quiet, no update reaches you, or completed results are waiting to be processed.
 - Extensions can use `ctx.ui.searchSelect` to fetch options as users type and page through results. The `searchSelect` helper falls back to dialogs on RPC and ACP.
-- Tern can move the session from the folder in its composer bar: the directory picked there runs through `/move`
-- Added `advisor.finalSync` (off by default). The main agent waits up to 30 seconds for final advisor reviews. Advice at or above `advisor.continueSeverity` can trigger one replacement that collapses the draft in the transcript and HTML export. Both answers and their usage stay in history.
 
 ### Changed
 
@@ -687,9 +693,6 @@
 - Syntax highlighting no longer freezes the UI on large Git diffs.
 - `/force` reports when the current model cannot force a tool (including Claude Opus 5.5 and Sonnet 5.5), and eager todos use a reminder instead of claiming a forced call ([#22468](https://github.com/can1357/oh-my-pi/issues/22468)).
 - On Windows, headed managed Chromium (`headed: true`) opens a visible desktop window instead of a hidden one ([#22459](https://github.com/can1357/oh-my-pi/issues/22459))
-- On macOS, importing Antigravity CLI sessions while `agy` is not running keeps their titles and hides subagents, workflow agents, and side questions as agy does, instead of reading none of agy's conversation index ([#22434](https://github.com/can1357/oh-my-pi/pull/22434) by [@wolfiesch](https://github.com/wolfiesch))
-- `omp mv` on a large session store finishes in seconds instead of minutes
-- Print mode prints the draft when its advisor replacement fails and still reports the error with a non-zero exit.
 
 ## [19.4.11] - 2026-12-10
 
