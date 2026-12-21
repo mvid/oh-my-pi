@@ -19,6 +19,8 @@
 - Outside the TUI, review the lineup and pass its `lineupHash` to `/panel --confirm` before dispatch ([#7750](https://github.com/can1357/oh-my-pi/pull/7750) by [@mvid](https://github.com/mvid)).
 - Set `tui.tmuxWindowName` to name the tmux window after the session. Turning it off or exiting restores the name and automatic rename setting ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
 - Set `tui.tmuxWindowNameColor` to apply the session accent to the tmux window. Turning it off or exiting restores the previous styles ([#7850](https://github.com/can1357/oh-my-pi/pull/7850) by [@mvid](https://github.com/mvid)).
+- Set `display.showUsageModels` to `false` to hide the model list in `/usage` ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
+- Set `display.showZeroUsageMeters` to `false` to hide unused supplemental meters while keeping exhausted quotas visible ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 
 ## [19.8.8] - 2026-12-21
 
