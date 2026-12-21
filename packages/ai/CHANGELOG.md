@@ -15,6 +15,11 @@
 ### Changed
 
 - The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
+- Added `/usage` quota reporting for the `antigravity-cli` provider through the official `agy /usage` command. ([#19414](https://github.com/can1357/oh-my-pi/pull/19414) by [@SenCha930511](https://github.com/SenCha930511))
+
+### Fixed
+
+- Fixed `/usage` showing 0% Gemini quota remaining when Antigravity CLI exhausted its separate Claude/GPT quota.
 
 ## [19.8.8] - 2026-12-21
 
