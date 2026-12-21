@@ -1,0 +1,6 @@
+class "reflection" {
+	bounded "beam"
+
+	family "beam" glob="beam*"
+	revision prefix="beam-"
+}

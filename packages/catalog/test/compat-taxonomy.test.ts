@@ -16,6 +16,15 @@ describe("classifyModel", () => {
 		// The class namespace does not compete with the product family.
 		["litellm", "mistral.mixtral-8x7b-instruct-v0:1", { class: "mistral", family: "mixtral" }],
 		["litellm", "mistral.mistral-large-2402-v1:0", { class: "mistral", family: "mistral" }],
+		["huggingface", "mistralai/NemoChonk-Flash-422B-A24B-Preview", { class: "mistral", family: "mistral" }],
+		["huggingface", "reflection/Beam-1.0-501B-A23B", { class: "reflection", family: "beam", revision: "1.0.0" }],
+		["ollama-cloud", "beam", { class: "reflection", family: "beam" }],
+		[
+			"synthetic",
+			"hf:thinkingmachines/Inkling-2-Mini",
+			{ class: "thinkingmachines", family: "inkling", revision: "2.0.0" },
+		],
+		["fireworks", "inkling", { class: "thinkingmachines", family: "inkling" }],
 		// Hosts that drop the dot: two lone digits are major and minor.
 		["venice", "claude-opus-45", { class: "anthropic", family: "opus", revision: "4.5.0" }],
 		["venice", "openai-gpt-52-codex", { class: "openai", family: "codex", revision: "5.2.0" }],
@@ -79,6 +88,9 @@ describe("classifyModel", () => {
 	test.each([
 		["test", "anthropicology"],
 		["test", "deepseeker"],
+		["test", "beamer"],
+		["test", "inklings"],
+		["test", "nemochonky"],
 		// K3 identity does not absorb adjacent bare names.
 		["", "k30"],
 		["", "k3-custom"],
