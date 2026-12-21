@@ -22,6 +22,9 @@
 - Set `display.showUsageModels` to `false` to hide the model list in `/usage` ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Set `display.showZeroUsageMeters` to `false` to hide unused supplemental meters while keeping exhausted quotas visible ([#15784](https://github.com/can1357/oh-my-pi/pull/15784) by [@mvid](https://github.com/mvid)).
 - Added opt-in `eval.speculation.enabled` to start literal JavaScript `completion()` calls before eval runs. Unused requests may incur charges. Set `eval.speculation.maxPerTurn` to cap launches ([#15773](https://github.com/can1357/oh-my-pi/pull/15773) by [@mvid](https://github.com/mvid))
+### Changed
+
+- `/reload-plugins` re-imports extension modules and reports load failures without restarting the session. Extensions receive `session_shutdown` with `reason: "reload"` before the replacement starts. ([#15774](https://github.com/can1357/oh-my-pi/pull/15774) by [@mvid](https://github.com/mvid))
 
 ## [19.8.8] - 2026-12-21
 
