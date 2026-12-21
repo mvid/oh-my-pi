@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The catalog now recognizes NemoChonk as Mistral, Beam as Reflection, and Inkling as Thinking Machines across providers.
+
 ## [19.8.8] - 2026-12-21
 
 ### Fixed

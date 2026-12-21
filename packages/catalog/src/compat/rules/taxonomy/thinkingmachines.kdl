@@ -1,0 +1,6 @@
+class "thinkingmachines" {
+	bounded "inkling"
+
+	family "inkling" glob="inkling*"
+	revision prefix="inkling-"
+}
