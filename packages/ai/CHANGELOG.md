@@ -12,6 +12,9 @@
 - Relay and Codex tier echoes no longer mark Fast mode as blocked ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Malformed priority eligibility data no longer breaks Fast status ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Added optional `AssistantMessage.supersedesEntryId`, a display-only link from a replacement answer to the session entry of the answer it supersedes
+### Changed
+
+- The Antigravity CLI provider now starts `agy` with `--disable-telemetry` for sign-in and requests, so agy no longer uploads usage telemetry to Google
 
 ## [19.8.8] - 2026-12-21
 
