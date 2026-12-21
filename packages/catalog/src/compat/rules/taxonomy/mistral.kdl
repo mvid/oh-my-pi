@@ -1,7 +1,9 @@
 class "mistral" {
 	bounded "mistral"
 	bounded "mixtral"
+	bounded "nemochonk"
 
 	family "mistral" glob="*mistral*"
+	family "mistral" glob="nemochonk*"
 	family "mixtral" glob="*mixtral*"
 }
