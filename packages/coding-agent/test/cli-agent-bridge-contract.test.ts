@@ -18,5 +18,6 @@ it("prints the agent bridge capabilities as one JSON object on stdout", async ()
 		perCallTimeout: true,
 		servedModel: true,
 		servedFamily: true,
+		panelLineupFreeze: true,
 	});
 });
