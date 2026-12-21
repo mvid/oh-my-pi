@@ -7,6 +7,12 @@
 - Enable `tier.autoFastMode` for temporary priority after live prompts. Set the duration with `tier.autoFastModeDurationMinutes` ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - The status line and `/fast status` show when an account or provider blocks Fast mode ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - Set `settings.autoRestartOnUpdate` to restart idle, saved sessions after a stable launcher update. Omp restores the session and unsent draft ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
+- Use `/reload-config` to reload saved settings and see changes or errors ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid)).
+
+### Changed
+
+- Sessions that follow the default model adopt role changes without replacing explicit or restored selections ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid)).
+- Tool approval checks pick up saved policy changes before dispatch ([#7749](https://github.com/can1357/oh-my-pi/pull/7749) by [@mvid](https://github.com/mvid)).
 
 ## [19.8.8] - 2026-12-21
 
