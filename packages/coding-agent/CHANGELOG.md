@@ -6,6 +6,7 @@
 
 - Enable `tier.autoFastMode` for temporary priority after live prompts. Set the duration with `tier.autoFastModeDurationMinutes` ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
 - The status line and `/fast status` show when an account or provider blocks Fast mode ([#15783](https://github.com/can1357/oh-my-pi/pull/15783) by [@mvid](https://github.com/mvid)).
+- Set `settings.autoRestartOnUpdate` to restart idle, saved sessions after a stable launcher update. Omp restores the session and unsent draft ([#7748](https://github.com/can1357/oh-my-pi/pull/7748) by [@mvid](https://github.com/mvid)).
 
 ## [19.8.8] - 2026-12-21
 
